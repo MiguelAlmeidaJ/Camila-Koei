@@ -1,0 +1,71 @@
+﻿# Camila Koei
+
+Loja PHP com catálogo, estoque, carrinho, pedidos e painel administrativo.
+O checkout usa Melhor Envio para cotação e Mercado Pago Checkout Pro por
+Preferências para pagamento.
+
+## Instalar em camiliakoei.com.br
+
+1. Configure o domínio `camiliakoei.com.br` na hospedagem e habilite o HTTPS.
+   Use Apache com `mod_rewrite` e suporte ao `.htaccess`, PHP 8.3 com
+   `pdo_mysql`, `curl`, `fileinfo` e `iconv`, e MySQL 8.0 ou 8.4.
+2. Coloque os arquivos deste repositório no diretório público do domínio,
+   incluindo o `.htaccess`. O Apache encaminha os endereços da loja para
+   `src/` e serve o painel e as APIs da raiz do projeto.
+3. Crie um banco MySQL vazio e um usuário com acesso a ele. Importe o backup
+   SQL pelo phpMyAdmin ou pelo cliente MySQL. Para uma instalação sem os
+   dados existentes, importe `database/schema.sql`.
+4. Copie `.env.example` para `.env` na hospedagem. Preencha `DB_HOST`,
+   `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` com os dados
+   do servidor. Use `APP_ENV=production` e `APP_URL=https://camiliakoei.com.br`.
+5. Configure `upload_max_filesize=8M` e `post_max_size=10M` no PHP.
+   Permita que o PHP grave em `assets/uploads/`. Se a loja já tiver fotos
+   enviadas pelo painel, transfira essa pasta junto com o backup do banco.
+6. Abra `/admin` com o administrador restaurado. Em um banco recém-criado,
+   defina um `ADMIN_SETUP_TOKEN` longo e aleatório para criar o primeiro
+   administrador em `/admin/setup`.
+
+O backup completo contém catálogo, contas e histórico da loja. Guarde-o fora
+do GitHub e do diretório público. Em bancos antigos, aplique as migrações
+pendentes de `database/migrations/` em ordem numérica.
+
+## Frete e pagamento
+
+**Melhor Envio.** Preencha `MELHOR_ENVIO_TOKEN` com o token de cotação de
+produção, `MELHOR_ENVIO_USER_AGENT` com nome e e-mail técnico e
+`STORE_POSTAL_CODE` com o CEP de postagem. O painel do Melhor Envio é usado
+para comprar e imprimir etiquetas.
+[Documentação de cotação](https://docs.melhorenvio.com.br/docs/cotacao-de-fretes)
+
+**Mercado Pago.** Preencha `MERCADO_PAGO_ACCESS_TOKEN` com o Access Token de
+produção da aplicação Checkout Pro por Preferências. Na configuração de
+Webhooks, marque **Pagamentos (legacy)** e use o endereço
+`https://camiliakoei.com.br/api/mercado-pago/webhook`. Copie a assinatura
+secreta da aplicação para `MERCADO_PAGO_WEBHOOK_SECRET`.
+[Documentação do webhook](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications)
+
+Use credenciais de teste em um ambiente HTTPS separado para validar o
+checkout antes de ativar cobranças reais.
+[Compras de teste](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/integration-test/test-purchases)
+
+## Google no painel
+
+Cadastre `https://camiliakoei.com.br/admin/google` como redirecionamento no
+cliente OAuth do Google. Preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`
+no servidor. Entre com a senha e vincule a conta em **Meu acesso**.
+[Configuração OAuth do Google](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+## Estrutura
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/` | Páginas públicas |
+| `admin/` | Painel administrativo |
+| `api/` | Carrinho, checkout, cotação e webhook |
+| `app/` | Configuração e regras da loja |
+| `assets/` | Imagens, fontes, CSS e JavaScript |
+| `database/` | Esquema e migrações do MySQL |
+
+O acesso de clientes e os formulários institucionais ainda precisam de
+integração com o backend. Revise também os textos e contatos da loja antes
+de abrir o domínio ao público.

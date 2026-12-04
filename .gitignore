@@ -1,0 +1,12 @@
+/.env
+/.env.*
+!/.env.example
+*.sql
+*.sql.gz
+!/database/schema.sql
+!/database/migrations/*.sql
+/assets/uploads/
+/vendor/
+/.idea/
+/.vscode/
+
