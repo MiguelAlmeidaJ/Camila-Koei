@@ -23,11 +23,44 @@ Preferências para pagamento.
    enviadas pelo painel, transfira essa pasta junto com o backup do banco.
 6. Abra `/admin` com o administrador restaurado. Em um banco recém-criado,
    defina um `ADMIN_SETUP_TOKEN` longo e aleatório para criar o primeiro
-   administrador em `/admin/setup`.
+   acesso Dev em `/admin/setup`.
 
 O backup completo contém catálogo, contas e histórico da loja. Guarde-o fora
 do GitHub e do diretório público. Em bancos antigos, aplique as migrações
 pendentes de `database/migrations/` em ordem numérica.
+
+## Gerenciar usuários do painel
+
+O perfil **Admin** pode operar a loja. O perfil **Dev** também pode listar,
+cadastrar, editar, desativar e excluir contas do painel em **Usuários**.
+
+Para atualizar uma loja existente, importe `database/migrations/006_admin_users.sql`
+no banco da loja antes de substituir os arquivos PHP. A migração mantém os
+perfis atuais. No phpMyAdmin, substitua o e-mail de exemplo pelo e-mail de
+uma conta Admin ativa que ficará responsável pelos acessos e execute:
+
+```sql
+UPDATE users
+SET role = 'dev', admin_session_version = admin_session_version + 1
+WHERE email = 'seu-email-administrativo@exemplo.com' AND role = 'admin' AND active = 1;
+```
+
+A conta escolhida deve entrar novamente para acessar o menu **Usuários**.
+Em uma instalação nova, o primeiro acesso criado em `/admin/setup` já é Dev.
+
+## Configurações da loja
+
+Com o perfil **Dev**, acesse **Configurações → Manutenção** para ver e executar
+as migrações pendentes. Em uma atualização, envie os arquivos da versão junto
+com seus arquivos em `database/migrations/`. Use um backup antes de aplicar
+mudanças ao banco. O usuário do MySQL precisa ter permissão para executar as
+operações descritas nos arquivos. Se uma migração falhar, a execução para no
+arquivo indicado. Consulte o log antes de tentar de novo, pois o MySQL pode
+confirmar mudanças de estrutura mesmo quando uma instrução posterior falha.
+
+Depois de aplicar `007_store_contacts.sql`, use **Redes Sociais** para
+publicar WhatsApp, Instagram, TikTok e e-mail. Campos vazios ficam ocultos
+na loja. O WhatsApp brasileiro pode ser cadastrado com DDD ou com `+55`.
 
 ## Frete e pagamento
 

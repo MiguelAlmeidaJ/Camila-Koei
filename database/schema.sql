@@ -37,8 +37,9 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(190) NOT NULL UNIQUE,
     phone VARCHAR(30) NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
+    role ENUM('customer', 'admin', 'dev') NOT NULL DEFAULT 'customer',
     active TINYINT(1) NOT NULL DEFAULT 1,
+    admin_session_version INT UNSIGNED NOT NULL DEFAULT 1,
     newsletter TINYINT(1) NOT NULL DEFAULT 0,
     last_login_at DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -62,14 +63,14 @@ CREATE TABLE IF NOT EXISTS admin_google_accounts (
 
 CREATE TABLE IF NOT EXISTS admin_audit_log (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    admin_user_id BIGINT UNSIGNED NOT NULL,
+    admin_user_id BIGINT UNSIGNED NULL,
     action VARCHAR(80) NOT NULL,
     entity_type VARCHAR(60) NULL,
     entity_id VARCHAR(80) NULL,
     details JSON NULL,
     ip_address VARCHAR(45) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_audit_admin FOREIGN KEY (admin_user_id) REFERENCES users(id),
+    CONSTRAINT fk_audit_admin FOREIGN KEY (admin_user_id) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_audit_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -136,5 +137,13 @@ CREATE TABLE IF NOT EXISTS messages (
     body TEXT NULL,
     payload JSON NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS store_contacts (
+    id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+    whatsapp VARCHAR(16) NOT NULL,
+    instagram VARCHAR(64) NOT NULL,
+    tiktok VARCHAR(64) NOT NULL,
+    email VARCHAR(254) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

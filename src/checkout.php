@@ -103,11 +103,54 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 .k-btn:hover{transform:rotate(-2deg)}
 .k-line{white-space:nowrap;display:block}
 @media (max-width: 900px){.k-hero-in{min-height:0 !important;padding-bottom:32px !important}.k-hero-foto{position:relative !important;right:auto !important;top:auto !important;display:block;width:calc(100% - 48px) !important;height:auto !important;aspect-ratio:1/1.15;margin:0 auto -40px;transform:rotate(2.5deg) !important}}
+.k-checkout-form { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.k-checkout-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); align-items: start; gap: clamp(24px, 4vw, 40px); margin-top: 40px; }
+.k-order-summary { position: sticky; top: 24px; display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 48px); padding: clamp(20px, 3vw, 32px); box-sizing: border-box; border: 1px solid rgba(174,78,48,.3); border-radius: 28px; }
+.k-order-summary #k-resumo { overflow-y: auto; min-height: 0; }
+.k-stp { border: 1px solid rgba(174,78,48,.3); border-radius: 24px; background: rgba(255,253,249,.8); padding: 0 clamp(16px, 4vw, 28px); }
+.k-stp summary { display: flex; align-items: center; gap: 16px; padding: 24px 0; list-style: none; cursor: pointer; font-size: 19px; font-weight: 700; }
+.k-stp summary::-webkit-details-marker { display: none; }
+.k-stp summary[aria-disabled="true"] { color: #725f52; cursor: default; }
+.k-step-number { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #AE4E30; color: #F2C14E; font-size: 26px; }
+.k-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; padding: 0 0 28px clamp(0px, calc((100vw - 600px) / 3), 60px); }
+.k-step-fields > label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.k-step-fields input:not([type="radio"], [type="checkbox"]) { box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid rgba(42,31,23,.3); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17; }
+.k-step-fields > p { margin: 0; font-size: 14px; color: #5E4E42; }
+.k-delivery-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.k-field-street { grid-column: span 3; }
+.k-field-city { grid-column: span 2; }
+.k-postal-group { display: grid; gap: 8px; }
+.k-postal-group label { display: grid; gap: 6px; max-width: 220px; font-size: 14px; font-weight: 500; }
+.k-location-button { justify-self: start; min-height: 38px; padding: 0; background: none; border: 0; color: #8f321f; font: 600 14px 'DM Sans', sans-serif; text-align: left; text-decoration: underline; cursor: pointer; }
+.k-location-button:disabled { opacity: .6; cursor: wait; }
+.k-postal-group p { margin: 0; color: #5E4E42; font-size: 13px; }
+.k-postal-group [role="status"]:empty { display: none; }
+.k-step-wide, .k-step-actions { grid-column: 1 / -1; }
+.k-step-actions { display: flex; justify-content: flex-end; }
+.k-checkout-action { min-height: 50px; padding: 0 24px; border: 0; border-radius: 999px; background: #AE4E30; color: #FFF; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; }
+.k-checkout-action:hover:not(:disabled) { background: #923F29; }
+.k-checkout-action:disabled { opacity: .55; cursor: default; }
+.k-step-fields > .k-shipping-option, .k-shipping-option { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid rgba(174,78,48,.3); border-radius: 16px; background: #FFFDF8; cursor: pointer; }
+.k-shipping-option strong, .k-shipping-option span span { display: block; }
+.k-shipping-option span span { font-size: 14px; color: #5E4E42; }
+.k-step-fields .k-gift-option { display: flex; align-items: center; gap: 10px; }
+.k-gift-option .k-hand { font-size: 20px; color: #AE4E30; }
+.k-step-fields input:is([type="radio"], [type="checkbox"]) { width: 20px; height: 20px; flex: none; accent-color: #AE4E30; }
+.k-checkout-error { margin: 0; padding: 14px 18px; border-radius: 14px; background: #fff0ea; color: #8f321f; font-size: 14px; }
+@media (max-width: 640px) { .k-step-actions .k-checkout-action { width: 100%; } }
+@media (max-width: 860px) {
+    .k-checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    .k-order-summary { position: static; max-height: none; }
+}
+@media (max-width: 540px) {
+    .k-delivery-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .k-field-street, .k-field-city { grid-column: 1 / -1; }
+}
 </style>
-<script>window.KOEI=<?= $koeiConfig ?>;</script><script src="assets/js/ecommerce.js" defer></script>
+<script>window.KOEI=<?= $koeiConfig ?>;</script><script src="assets/js/ecommerce.js?v=<?= filemtime(ROOT_PATH . '/assets/js/ecommerce.js') ?>" defer></script>
 </head>
 <body>
-<div class="t-creme" style="font-family: 'DM Sans', system-ui, sans-serif; color: #2A1F17; width: 100%; overflow: hidden">
+<div class="t-creme" style="font-family: 'DM Sans', system-ui, sans-serif; color: #2A1F17; width: 100%; overflow-x: clip">
 
 <div style="position: relative; z-index: 3; background: #1F7F86; color: #FFFFFF; text-align: center; padding: 10px 20px; font-size: 14px; letter-spacing: 0.02em">Cada peça é feita à mão, uma de cada vez. Quando acaba, acabou.</div>
 
@@ -132,21 +175,48 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <section style="max-width: 1180px; margin: 0 auto; padding: 56px 32px 104px">
 <p style="margin: 0 0 14px; font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #1F7F86">Finalizar compra</p>
 <h1 class="k-hand" style="margin: 0; font-size: clamp(48px, 5.4vw, 76px); line-height: 1.15; color: #AE4E30">Quase lá.</h1>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px; margin-top: 40px">
-<form method="post" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
-<details class="k-stp" open style="border-radius: 24px; background: rgba(255,253,249,.8); border: 1px solid rgba(174,78,48,.3); padding: 0 28px">
-<summary style="list-style: none; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 24px 0"><span class="k-hand" style="width: 44px; height: 44px; border-radius: 50%; background: #AE4E30; color: #F2C14E; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; flex: none">1</span><span style="font-size: 19px; font-weight: 700">Seus dados</span></summary>
-<div style="padding: 0 0 28px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; grid-column: 1 / -1">Nome completo<input type="text" autocomplete="name" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">E-mail<input type="email" autocomplete="email" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Celular<input type="tel" autocomplete="tel" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label></div></details>
-<details class="k-stp"  style="border-radius: 24px; background: rgba(255,253,249,.8); border: 1px solid rgba(174,78,48,.3); padding: 0 28px">
-<summary style="list-style: none; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 24px 0"><span class="k-hand" style="width: 44px; height: 44px; border-radius: 50%; background: #AE4E30; color: #F2C14E; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; flex: none">2</span><span style="font-size: 19px; font-weight: 700">Entrega</span></summary>
-<div style="padding: 0 0 28px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">CEP<input type="text" autocomplete="postal-code" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Número<input type="text" autocomplete="" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; grid-column: 1 / -1">Endereço<input type="text" autocomplete="street-address" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Complemento<input type="text" autocomplete="" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Cidade<input type="text" autocomplete="address-level2" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17"></label><label style="grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(174,78,48,.3); background: #FFFDF8; cursor: pointer"><input type="radio" name="frete" style="width: 20px; height: 20px; accent-color: #AE4E30"><span><strong style="display: block">Envio padrão</strong><span style="font-size: 14px; color: #5E4E42">[prazo] · [valor]</span></span></label><label style="grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(174,78,48,.3); background: #FFFDF8; cursor: pointer"><input type="radio" name="frete" style="width: 20px; height: 20px; accent-color: #AE4E30"><span><strong style="display: block">Retirar no ateliê</strong><span style="font-size: 14px; color: #5E4E42">[endereço e horário]</span></span></label><label style="grid-column: 1 / -1; display: flex; gap: 12px; align-items: flex-start; font-size: 15px"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #AE4E30; margin-top: 2px"><span>É presente <span class="k-hand" style="font-size: 20px; color: #AE4E30">· quero embalagem especial</span></span></label></div></details>
-<details class="k-stp"  style="border-radius: 24px; background: rgba(255,253,249,.8); border: 1px solid rgba(174,78,48,.3); padding: 0 28px">
-<summary style="list-style: none; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 24px 0"><span class="k-hand" style="width: 44px; height: 44px; border-radius: 50%; background: #AE4E30; color: #F2C14E; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; flex: none">3</span><span style="font-size: 19px; font-weight: 700">Pagamento</span></summary>
-<p style="margin: 0; padding: 0 0 28px 60px; font-size: 14px; color: #5E4E42">Voc? escolhe a forma de pagamento na p?gina segura do Mercado Pago.</p></details>
-<button type="submit" disabled style="height: 54px; border: none; border-radius: 999px; background: #AE4E30; color: #FFFFFF; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; height: 60px; margin-top: 8px">Pagar com Mercado Pago</button>
-<noscript><p>Ative o JavaScript para calcular o frete e concluir a compra.</p></noscript>
+<div class="k-checkout-layout">
+<form method="post" class="k-checkout-form" id="checkout-form">
+    <details class="k-stp" open>
+        <summary><span class="k-hand k-step-number">1</span><span>Seus dados</span></summary>
+        <div class="k-step-fields">
+            <label class="k-step-wide">Nome completo<input type="text" name="name" autocomplete="name" required></label>
+            <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+            <label>Celular<input type="tel" name="phone" autocomplete="tel" required></label>
+            <div class="k-step-actions"><button class="k-checkout-action" type="button" data-next-step hidden>Próxima etapa</button></div>
+        </div>
+    </details>
+    <details class="k-stp">
+        <summary><span class="k-hand k-step-number">2</span><span>Entrega</span></summary>
+        <div class="k-step-fields k-delivery-fields">
+            <div class="k-step-wide k-postal-group">
+                <label>CEP<input type="text" name="postal_code" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" title="Informe um CEP com 8 números" aria-describedby="koei-postal-status" required></label>
+                <button class="k-location-button" type="button" id="koei-use-location" aria-describedby="koei-location-note" hidden>Não sei meu CEP, buscar pela localização atual</button>
+                <p id="koei-location-note" hidden>Com sua permissão, o BigDataCloud recebe as coordenadas e o IP para sugerir um CEP.</p>
+                <p id="koei-postal-status" role="status"></p>
+            </div>
+            <label class="k-field-street">Endereço<input type="text" name="address" autocomplete="address-line1" required></label>
+            <label>Número<input type="text" name="number" required></label>
+            <label>Complemento<input type="text" name="extra" autocomplete="address-line2"></label>
+            <label class="k-field-city">Cidade<input type="text" name="city" autocomplete="address-level2" required></label>
+            <label>Estado (UF)<input type="text" name="state" autocomplete="address-level1" pattern="[A-Za-z]{2}" maxlength="2" placeholder="MG" title="Informe a sigla de duas letras do estado" required></label>
+            <div class="k-step-wide" id="koei-shipping-options"></div>
+            <label class="k-step-wide k-shipping-option"><input type="radio" name="frete" value="pickup"><span><strong>Retirar no ateliê</strong><span>Grátis · combine o horário após a compra</span></span></label>
+            <label class="k-step-wide k-gift-option"><input type="checkbox" name="gift"><span>É presente <span class="k-hand">· quero embalagem especial</span></span></label>
+            <div class="k-step-actions"><button class="k-checkout-action" type="button" data-next-step hidden>Próxima etapa</button></div>
+        </div>
+    </details>
+    <details class="k-stp">
+        <summary><span class="k-hand k-step-number">3</span><span>Pagamento</span></summary>
+        <div class="k-step-fields">
+            <p class="k-step-wide">Você escolhe a forma de pagamento na página segura do Mercado Pago.</p>
+            <div class="k-step-actions"><button class="k-checkout-action" type="submit" disabled>Ir para o pagamento</button></div>
+        </div>
+    </details>
+    <p id="checkout-error" class="k-checkout-error" role="alert" hidden></p>
+    <noscript><p>Ative o JavaScript para calcular o frete e concluir a compra.</p></noscript>
 </form>
-<aside class="t-areia" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; border-radius: 28px; padding: 32px; border: 1px solid rgba(174,78,48,.3); position: sticky; top: 24px">
+<aside class="t-areia k-order-summary">
 <h2 class="k-hand" style="margin: 0 0 8px; font-size: 34px; line-height: 1.1; color: #AE4E30">Seu pedido</h2>
 <div id="k-resumo"></div>
 <div style="display: flex; justify-content: space-between; font-size: 15px; margin-top: 18px"><span>Subtotal</span><span>[valor]</span></div>
@@ -163,10 +233,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <div style="flex: 1 1 320px; min-width: 0">
 <p class="k-hand" style="margin: 0; font-size: 44px; line-height: 1.1; color: #FAF3E8">Feito à mão,<br>uma de cada vez.</p>
 <p style="margin: 18px 0 0; font-size: 16px; line-height: 1.6; max-width: 340px">Cerâmica de Minas para deixar o café, a mesa e a estante com mais graça.</p>
-<div style="display: flex; gap: 12px; margin-top: 24px">
-<a href="#" style="color: #FAF3E8; text-decoration: none; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(250,243,232,.14); font-size: 15px; font-weight: 500; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"></circle></svg>Instagram</a>
-<a href="#" style="color: #FAF3E8; text-decoration: none; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(250,243,232,.14); font-size: 15px; font-weight: 500; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"></path><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"></path></svg>TikTok</a>
-</div>
+<?php require __DIR__ . '/../app/views/store-social-links.php'; ?>
 </div>
 <div style="flex: 2 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 32px">
 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
@@ -180,8 +247,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
 <strong style="font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase">Fala comigo</strong>
 <span>Seg a sex, 7h30 às 12h<br>e 13h30 às 17h30</span>
-<a href="#" style="color: #FAF3E8; text-decoration: none">WhatsApp [número]</a>
-<a href="#" style="color: #FAF3E8; text-decoration: none">[e-mail]</a>
+<?php require __DIR__ . '/../app/views/store-contact-links.php'; ?>
 </div>
 </div>
 </div>
@@ -282,7 +348,8 @@ sin.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=res.querySelector
 render();
 }
 </script>
-<a href="#" class="k-wa" aria-label="Falar com a Camila no WhatsApp"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"></path><path d="M9 9.5c.3 2 1.8 3.8 4 4.5l1-1 2 .8-.4 1.7c-3.4.2-7.6-3.6-7.6-7.4l1.7-.4.8 2z"></path></svg><span class="k-wa-t">fala comigo!</span></a><div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
+<?php require __DIR__ . '/../app/views/store-whatsapp.php'; ?>
+<div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
 <p class="k-hand" style="margin: 0; font-size: 26px; line-height: 1.1; color: #AE4E30">psiu, cookies!</p>
 <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55">Uso cookies para a sacola funcionar e para entender como o site é usado. Você escolhe. <a href="privacidade">Saiba mais</a></p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button type="button" data-ck="todos" style="height: 44px; padding: 0 20px; border: none; border-radius: 999px; background: #AE4E30; color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">Aceitar</button><button type="button" data-ck="necessarios" style="height: 44px; padding: 0 18px; border: 1px solid rgba(174,78,48,.4); border-radius: 999px; background: transparent; color: #2A1F17; font: 500 14px 'DM Sans', sans-serif; cursor: pointer">Só os necessários</button></div>

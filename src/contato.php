@@ -129,9 +129,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <section style="max-width: 1180px; margin: 0 auto; padding: 64px 32px 40px">
 <p style="margin: 0 0 14px; font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #1F7F86">Contato</p><h1 class="k-hand" style="margin: 0; font-size: clamp(48px, 6vw, 84px); line-height: 1.15; color: #AE4E30">Me chama!</h1>
 <p style="margin: 20px 0 0; font-size: 18px; line-height: 1.6; max-width: 560px">Dúvida sobre uma peça, um presente, uma encomenda ou só vontade de conversar sobre cerâmica. Respondo de segunda a sexta, das 7h30 às 12h e das 13h30 às 17h30.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-top: 44px">
-<a href="#" style="flex: 1 1 240px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 30px 28px; border-radius: 24px; background: #1F7F86; color: #FFFFFF; text-decoration: none; box-shadow: 0 14px 30px -18px rgba(42,31,23,.45)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"></path><path d="M9 9.5c.3 2 1.8 3.8 4 4.5l1-1 2 .8-.4 1.7c-3.4.2-7.6-3.6-7.6-7.4l1.7-.4.8 2z"></path></svg><span class="k-hand" style="font-size: 34px; line-height: 1.1">WhatsApp</span><span style="font-size: 15px"><span style="color: #8A5A48">[número]</span></span></a><a href="#" style="flex: 1 1 240px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 30px 28px; border-radius: 24px; background: #AE4E30; color: #FAF3E8; text-decoration: none; box-shadow: 0 14px 30px -18px rgba(42,31,23,.45)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M4 7l8 6 8-6"></path></svg><span class="k-hand" style="font-size: 34px; line-height: 1.1">E-mail</span><span style="font-size: 15px"><span style="color: #8A5A48">[e-mail]</span></span></a><a href="#" style="flex: 1 1 240px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 30px 28px; border-radius: 24px; background: #F2C14E; color: #2A1F17; text-decoration: none; box-shadow: 0 14px 30px -18px rgba(42,31,23,.45)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"></circle></svg><span class="k-hand" style="font-size: 34px; line-height: 1.1">Instagram</span><span style="font-size: 15px">@<span style="color: #8A5A48">[perfil]</span></span></a>
-</div></section>
+<?php require __DIR__ . '/../app/views/store-contact-cards.php'; ?></section>
 <section style="max-width: 1180px; margin: 0 auto; padding: 48px 32px 104px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
 <form onsubmit="event.preventDefault(); this.innerHTML='<p class=&quot;k-hand&quot; style=&quot;font-size: 36px; line-height: 1.1; color: #AE4E30; margin: 0&quot;>recebi! te respondo logo, tá?</p>'" class="t-areia" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; border-radius: 28px; padding: 40px; border: 1px solid rgba(174,78,48,.3); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
 <h2 class="k-hand" style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.12; color: #AE4E30; grid-column: 1 / -1">Ou escreve aqui</h2>
@@ -155,10 +153,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <div style="flex: 1 1 320px; min-width: 0">
 <p class="k-hand" style="margin: 0; font-size: 44px; line-height: 1.1; color: #FAF3E8">Feito à mão,<br>uma de cada vez.</p>
 <p style="margin: 18px 0 0; font-size: 16px; line-height: 1.6; max-width: 340px">Cerâmica de Minas para deixar o café, a mesa e a estante com mais graça.</p>
-<div style="display: flex; gap: 12px; margin-top: 24px">
-<a href="#" style="color: #FAF3E8; text-decoration: none; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(250,243,232,.14); font-size: 15px; font-weight: 500; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"></circle></svg>Instagram</a>
-<a href="#" style="color: #FAF3E8; text-decoration: none; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(250,243,232,.14); font-size: 15px; font-weight: 500; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"></path><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"></path></svg>TikTok</a>
-</div>
+<?php require __DIR__ . '/../app/views/store-social-links.php'; ?>
 </div>
 <div style="flex: 2 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 32px">
 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
@@ -172,8 +167,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
 <strong style="font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase">Fala comigo</strong>
 <span>Seg a sex, 7h30 às 12h<br>e 13h30 às 17h30</span>
-<a href="#" style="color: #FAF3E8; text-decoration: none">WhatsApp [número]</a>
-<a href="#" style="color: #FAF3E8; text-decoration: none">[e-mail]</a>
+<?php require __DIR__ . '/../app/views/store-contact-links.php'; ?>
 </div>
 </div>
 </div>
@@ -274,7 +268,8 @@ sin.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=res.querySelector
 render();
 }
 </script>
-<a href="#" class="k-wa" aria-label="Falar com a Camila no WhatsApp"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"></path><path d="M9 9.5c.3 2 1.8 3.8 4 4.5l1-1 2 .8-.4 1.7c-3.4.2-7.6-3.6-7.6-7.4l1.7-.4.8 2z"></path></svg><span class="k-wa-t">fala comigo!</span></a><div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
+<?php require __DIR__ . '/../app/views/store-whatsapp.php'; ?>
+<div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
 <p class="k-hand" style="margin: 0; font-size: 26px; line-height: 1.1; color: #AE4E30">psiu, cookies!</p>
 <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55">Uso cookies para a sacola funcionar e para entender como o site é usado. Você escolhe. <a href="privacidade">Saiba mais</a></p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button type="button" data-ck="todos" style="height: 44px; padding: 0 20px; border: none; border-radius: 999px; background: #AE4E30; color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">Aceitar</button><button type="button" data-ck="necessarios" style="height: 44px; padding: 0 18px; border: 1px solid rgba(174,78,48,.4); border-radius: 999px; background: transparent; color: #2A1F17; font: 500 14px 'DM Sans', sans-serif; cursor: pointer">Só os necessários</button></div>

@@ -173,6 +173,12 @@ details summary::-webkit-details-marker{display:none}
 <div style="display: flex; align-items: center; justify-content: center; gap: 12px; color: #F4ECE1"><img src="assets/logo/coelho-claro.svg" alt="Camila Koei" style="height: 64px; width: auto"><svg aria-hidden="true" viewBox="-6 -6 786 112" style="height: 20px; width: auto; display: block" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M60 20 C48 2 24 0 12 14 C-2 32 -2 70 12 86 C24 100 48 98 60 80"/><path transform="translate(86 0)" d="M0 100 L29 1 L58 100"/><path transform="translate(86 0)" d="M12 64 L46 63"/><path transform="translate(168 0)" d="M2 100 L5 2 L34 72 L63 1 L66 100"/><path transform="translate(268 0)" d="M4 0 L2 100"/><path transform="translate(306 0)" d="M3 0 L1 98 L48 97"/><path transform="translate(378 0)" d="M0 100 L29 1 L58 100"/><path transform="translate(378 0)" d="M12 64 L46 63"/><path transform="translate(516 0)" d="M4 0 L2 100"/><path transform="translate(516 0)" d="M50 4 C34 22 18 40 6 51 C20 64 36 80 52 98"/><path transform="translate(592 0)" d="M32 1 C52 1 63 22 63 50 C63 80 50 99 31 99 C12 99 1 78 1 50 C1 22 13 1 32 1 Z"/><path transform="translate(680 0)" d="M1 6 L47 4"/><path transform="translate(680 0)" d="M4 50 L42 49"/><path transform="translate(680 0)" d="M2 94 L48 93"/><path transform="translate(760 0)" d="M4 0 L2 100"/></svg></div>
 <p class="k-hand" style="margin: 8px 0 0; font-size: 26px; color: #FAF3E8">Feito à mão, uma de cada vez.</p>
 <p style="margin: 22px 0 0; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px"><a href="duvidas" style="color: #FAF3E8">Dúvidas</a><a href="envio" style="color: #FAF3E8">Envio e trocas</a><a href="encomendas" style="color: #FAF3E8">Encomendas</a><a href="contato" style="color: #FAF3E8">Contato</a><a href="privacidade" style="color: #FAF3E8">Privacidade</a><a href="termos" style="color: #FAF3E8">Termos de uso</a></p>
+<?php if (StoreContacts::publicLinks()): ?>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; margin-top: 16px">
+    <?php require __DIR__ . '/../app/views/store-contact-links.php'; ?>
+    <?php require __DIR__ . '/../app/views/store-social-links.php'; ?>
+</div>
+<?php endif; ?>
 </footer>
 
 </div>
@@ -263,7 +269,8 @@ sin.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=res.querySelector
 render();
 }
 </script>
-<a href="#" class="k-wa" aria-label="Falar com a Camila no WhatsApp"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"></path><path d="M9 9.5c.3 2 1.8 3.8 4 4.5l1-1 2 .8-.4 1.7c-3.4.2-7.6-3.6-7.6-7.4l1.7-.4.8 2z"></path></svg><span class="k-wa-t">fala comigo!</span></a><div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
+<?php require __DIR__ . '/../app/views/store-whatsapp.php'; ?>
+<div class="k-ck" id="k-ck" role="region" aria-label="Aviso de cookies" hidden>
 <p class="k-hand" style="margin: 0; font-size: 26px; line-height: 1.1; color: #AE4E30">psiu, cookies!</p>
 <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55">Uso cookies para a sacola funcionar e para entender como o site é usado. Você escolhe. <a href="privacidade">Saiba mais</a></p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button type="button" data-ck="todos" style="height: 44px; padding: 0 20px; border: none; border-radius: 999px; background: #AE4E30; color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">Aceitar</button><button type="button" data-ck="necessarios" style="height: 44px; padding: 0 18px; border: 1px solid rgba(174,78,48,.4); border-radius: 999px; background: transparent; color: #2A1F17; font: 500 14px 'DM Sans', sans-serif; cursor: pointer">Só os necessários</button></div>

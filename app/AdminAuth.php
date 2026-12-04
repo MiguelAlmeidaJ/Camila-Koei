@@ -6,28 +6,30 @@ final class AdminAuth
     private const IDLE_TIMEOUT = 1800;
     private const ABSOLUTE_TIMEOUT = 28800;
     private const MAX_ATTEMPTS = 5;
+    private static ?array $currentUser = null;
 
     public static function hasAdmin(): bool
     {
-        return (bool) Database::connection()->query("SELECT EXISTS(SELECT 1 FROM users WHERE role = 'admin')")->fetchColumn();
+        return (bool) Database::connection()->query("SELECT EXISTS(SELECT 1 FROM users WHERE role IN ('admin', 'dev'))")->fetchColumn();
     }
 
     public static function createFirst(string $name, string $email, string $password, string $setupToken = ''): void
     {
         self::validateSetupToken($setupToken);
-        self::validateCredentials($name, $email, $password);
+        self::validateIdentity($name, $email);
+        $passwordHash = self::hashNewPassword($password);
         $db = Database::connection();
         $db->beginTransaction();
         try {
-            $db->query('SELECT id FROM users WHERE role = "admin" FOR UPDATE');
+            $db->query("SELECT id FROM users WHERE role IN ('admin', 'dev') FOR UPDATE")->fetchAll();
             if (self::hasAdmin()) {
                 throw new RuntimeException('O administrador inicial já foi criado.');
             }
-            $statement = $db->prepare('INSERT INTO users (name, email, password_hash, role, active) VALUES (?, ?, ?, "admin", 1)');
-            $statement->execute([trim($name), strtolower(trim($email)), self::hash($password)]);
+            $statement = $db->prepare("INSERT INTO users (name, email, password_hash, role, active) VALUES (?, ?, ?, 'dev', 1)");
+            $statement->execute([trim($name), strtolower(trim($email)), $passwordHash]);
             $id = (int) $db->lastInsertId();
             $db->commit();
-            self::startSession($id, trim($name));
+            self::startSession($id, 1);
             self::audit('admin.created', 'user', (string) $id, ['email' => strtolower(trim($email))]);
         } catch (Throwable $error) {
             if ($db->inTransaction()) {
@@ -48,7 +50,7 @@ final class AdminAuth
             throw new RuntimeException('Muitas tentativas. Aguarde 15 minutos e tente novamente.', 429);
         }
 
-        $query = Database::connection()->prepare('SELECT id, name, password_hash FROM users WHERE email = ? AND role = "admin" AND active = 1 LIMIT 1');
+        $query = Database::connection()->prepare("SELECT id, password_hash, admin_session_version FROM users WHERE email = ? AND role IN ('admin', 'dev') AND active = 1 LIMIT 1");
         $query->execute([$email]);
         $user = $query->fetch();
         if (!$user || !password_verify($password, $user['password_hash'])) {
@@ -58,28 +60,26 @@ final class AdminAuth
             return false;
         }
         if (password_needs_rehash($user['password_hash'], self::algorithm())) {
-            $updateHash = Database::connection()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
-            $updateHash->execute([self::hash($password), $user['id']]);
+            $updateHash = Database::connection()->prepare('UPDATE users SET password_hash = ? WHERE id = ? AND admin_session_version = ?');
+            $updateHash->execute([self::hash($password), $user['id'], $user['admin_session_version']]);
         }
         Database::connection()->prepare('DELETE FROM login_attempts WHERE email = ? AND ip_address = ?')->execute([$email, $ip]);
-        self::completeLogin($user, 'admin.login');
-        return true;
+        return self::completeLogin($user, 'admin.login');
     }
 
     public static function loginWithGoogle(string $subject): bool
     {
         $query = Database::connection()->prepare("
-            SELECT u.id, u.name
+            SELECT u.id, u.admin_session_version
             FROM users u JOIN admin_google_accounts g ON g.user_id = u.id
-            WHERE g.google_sub = ? AND u.role = 'admin' AND u.active = 1
+            WHERE g.google_sub = ? AND u.role IN ('admin', 'dev') AND u.active = 1
         ");
         $query->execute([$subject]);
         $user = $query->fetch();
         if (!$user) {
             return false;
         }
-        self::completeLogin($user, 'admin.google_login');
-        return true;
+        return self::completeLogin($user, 'admin.google_login');
     }
 
     public static function nextPath(mixed $value): string
@@ -89,11 +89,31 @@ final class AdminAuth
             : '/admin';
     }
 
-    private static function completeLogin(array $user, string $action): void
+    private static function completeLogin(array $user, string $action): bool
     {
-        Database::connection()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$user['id']]);
-        self::startSession((int) $user['id'], (string) $user['name']);
-        self::audit($action);
+        $id = (int) $user['id'];
+        $version = (int) $user['admin_session_version'];
+        $db = Database::connection();
+        $db->beginTransaction();
+        try {
+            $query = $db->prepare("SELECT admin_session_version FROM users
+                WHERE id = ? AND active = 1 AND role IN ('admin', 'dev') FOR UPDATE");
+            $query->execute([$id]);
+            if ((int) $query->fetchColumn() !== $version) {
+                $db->rollBack();
+                return false;
+            }
+            $db->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$id]);
+            self::writeAudit($id, $action, null, null, []);
+            $db->commit();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+        self::startSession($id, $version);
+        return true;
     }
 
     public static function check(): bool
@@ -105,6 +125,19 @@ final class AdminAuth
         if ($now - (int) $_SESSION['admin_last_seen'] > self::IDLE_TIMEOUT || $now - (int) $_SESSION['admin_started_at'] > self::ABSOLUTE_TIMEOUT) {
             self::logout();
             return false;
+        }
+        if (self::$currentUser === null) {
+            $query = Database::connection()->prepare("
+                SELECT name, role, admin_session_version FROM users
+                WHERE id = ? AND active = 1 AND role IN ('admin', 'dev')
+            ");
+            $query->execute([self::id()]);
+            $user = $query->fetch();
+            if (!$user || (int) $user['admin_session_version'] !== self::sessionVersion()) {
+                self::logout();
+                return false;
+            }
+            self::$currentUser = $user;
         }
         $_SESSION['admin_last_seen'] = $now;
         return true;
@@ -122,7 +155,8 @@ final class AdminAuth
 
     public static function logout(): void
     {
-        unset($_SESSION['admin_user_id'], $_SESSION['admin_name'], $_SESSION['admin_started_at'], $_SESSION['admin_last_seen']);
+        self::$currentUser = null;
+        unset($_SESSION['admin_user_id'], $_SESSION['admin_name'], $_SESSION['admin_session_version'], $_SESSION['admin_started_at'], $_SESSION['admin_last_seen']);
         unset($_SESSION['admin_google_flow']);
         session_regenerate_id(true);
         csrfToken(true);
@@ -133,39 +167,74 @@ final class AdminAuth
         return (int) ($_SESSION['admin_user_id'] ?? 0);
     }
 
+    public static function sessionVersion(): int
+    {
+        return (int) ($_SESSION['admin_session_version'] ?? 1);
+    }
+
     public static function name(): string
     {
-        return (string) ($_SESSION['admin_name'] ?? 'Administrador');
+        return (string) (self::$currentUser['name'] ?? 'Administrador');
+    }
+
+    public static function isDev(): bool
+    {
+        return (self::$currentUser['role'] ?? null) === 'dev';
+    }
+
+    public static function requireDev(): void
+    {
+        self::requireAdmin();
+        if (!self::isDev()) {
+            http_response_code(403);
+            AdminLayout::header('Acesso restrito');
+            echo '<div class="admin-alert error" role="alert">Somente usuários com perfil Dev podem gerenciar usuários.</div>';
+            AdminLayout::footer();
+            exit;
+        }
     }
 
     public static function audit(string $action, ?string $entityType = null, ?string $entityId = null, array $details = []): void
     {
-        if (self::id() < 1) {
-            return;
+        if (self::id() > 0) {
+            self::writeAudit(self::id(), $action, $entityType, $entityId, $details);
         }
-        $statement = Database::connection()->prepare('INSERT INTO admin_audit_log (admin_user_id, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?)');
-        $statement->execute([self::id(), $action, $entityType, $entityId, $details ? json_encode($details, JSON_UNESCAPED_UNICODE) : null, self::ip()]);
     }
 
-    private static function startSession(int $id, string $name): void
+    private static function writeAudit(int $id, string $action, ?string $entityType, ?string $entityId, array $details): void
+    {
+        $statement = Database::connection()->prepare('INSERT INTO admin_audit_log (admin_user_id, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?)');
+        $statement->execute([$id, $action, $entityType, $entityId, $details ? json_encode($details, JSON_UNESCAPED_UNICODE) : null, self::ip()]);
+    }
+
+    private static function startSession(int $id, int $version): void
     {
         session_regenerate_id(true);
+        self::$currentUser = null;
         $_SESSION['admin_user_id'] = $id;
-        $_SESSION['admin_name'] = $name;
+        $_SESSION['admin_session_version'] = $version;
         $_SESSION['admin_started_at'] = time();
         $_SESSION['admin_last_seen'] = time();
         unset($_SESSION['csrf'], $_SESSION['admin_google_flow']);
         csrfToken();
     }
 
-    private static function validateCredentials(string $name, string $email, string $password): void
+    public static function validateIdentity(string $name, string $email): void
     {
-        if (strlen(trim($name)) < 2 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (preg_match('/\A.{2,160}\z/us', trim($name)) !== 1 || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new InvalidArgumentException('Informe nome e e-mail válidos.');
         }
+    }
+
+    public static function hashNewPassword(string $password): string
+    {
         if (strlen($password) < 12 || !preg_match('/[A-Z]/', $password) || !preg_match('/[a-z]/', $password) || !preg_match('/\d/', $password)) {
             throw new InvalidArgumentException('A senha deve ter ao menos 12 caracteres, com maiúscula, minúscula e número.');
         }
+        if (strlen($password) > 72 || str_contains($password, "\0")) {
+            throw new InvalidArgumentException('Use uma senha válida de até 72 bytes.');
+        }
+        return self::hash($password);
     }
 
     private static function validateSetupToken(string $provided): void

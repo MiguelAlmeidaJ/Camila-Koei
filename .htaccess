@@ -44,7 +44,8 @@ RewriteRule ^(.+?)/?$ $1.php [L,QSA]
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()" "expr=%{REQUEST_URI} != '/checkout' && %{REQUEST_URI} != '/checkout/' && %{REQUEST_URI} != '/src/checkout.php'"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)" "expr=%{REQUEST_URI} == '/checkout' || %{REQUEST_URI} == '/checkout/' || %{REQUEST_URI} == '/src/checkout.php'"
 </IfModule>
 
 <FilesMatch "(^\.|\.sql$|\.md$|\.ya?ml$|^Dockerfile$)">

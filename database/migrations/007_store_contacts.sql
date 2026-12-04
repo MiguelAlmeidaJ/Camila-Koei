@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS store_contacts (
+    id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+    whatsapp VARCHAR(16) NOT NULL,
+    instagram VARCHAR(64) NOT NULL,
+    tiktok VARCHAR(64) NOT NULL,
+    email VARCHAR(254) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

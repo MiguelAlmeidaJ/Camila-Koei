@@ -18,7 +18,7 @@ final class AdminCustomers
         $sql = <<<SQL
             WITH purchases AS (
                 SELECT id, customer_name,
-                       LOWER(TRIM(customer_email)) COLLATE utf8mb4_0900_as_cs AS email,
+                       LOWER(TRIM(customer_email)) COLLATE utf8mb4_bin AS email,
                        COALESCE(paid_at, created_at) AS purchase_at
                 FROM orders
                 WHERE status IN ($placeholders) AND TRIM(customer_email) <> ''

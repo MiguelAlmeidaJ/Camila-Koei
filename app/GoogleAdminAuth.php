@@ -88,7 +88,7 @@ final class GoogleAdminAuth
     {
         $query = Database::connection()->prepare("
             INSERT INTO admin_google_accounts (user_id, google_sub, google_email)
-            SELECT id, ?, ? FROM users WHERE id = ? AND active = 1 AND role = 'admin'
+            SELECT id, ?, ? FROM users WHERE id = ? AND active = 1 AND role IN ('admin', 'dev')
         ");
         try {
             $query->execute([$identity['subject'], $identity['email'], $adminId]);

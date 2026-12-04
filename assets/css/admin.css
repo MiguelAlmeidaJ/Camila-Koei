@@ -231,6 +231,14 @@
 .product-category-heading .admin-link { font-size: 13px; }
 .product-category-field .admin-select { cursor: pointer; padding-inline: 14px; }
 .category-actions { justify-content: flex-start; }
+.user-form { margin-top: 18px; }
+.user-actions { justify-content: flex-start; }
+.user-identity small { display: block; margin-top: 4px; color: #6f5c4f; }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 20px; border-bottom: 1px solid var(--linha); }
+.settings-tabs a { padding: 11px 13px; color: #624c40; font-weight: 700; text-decoration: none; border-bottom: 3px solid transparent; }
+.settings-tabs a:hover, .settings-tabs a[aria-current] { color: var(--terra); }
+.settings-tabs a[aria-current] { border-bottom-color: var(--terra); }
+.settings-card > p { margin: 12px 0 18px; color: #6f5c4f; line-height: 1.55; }
 .admin-btn:disabled { cursor: default; opacity: .55; }
 .toolbar form { min-width: 0; flex-wrap: wrap; }
 .toolbar :is(.admin-input, .admin-select) { min-width: 0; flex: 1 1 170px; }

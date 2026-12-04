@@ -18,7 +18,7 @@ final class AdminOrders
         $where = []; $params = [];
         if ($status !== '' && isset(self::STATUSES[$status])) { $where[] = 'status = ?'; $params[] = $status; }
         if ($customer !== '') {
-            $where[] = 'LOWER(TRIM(customer_email)) COLLATE utf8mb4_0900_as_cs = ?';
+            $where[] = 'LOWER(TRIM(customer_email)) COLLATE utf8mb4_bin = ?';
             $params[] = $customer;
         }
         if ($search !== '') {
