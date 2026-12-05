@@ -50,6 +50,12 @@ Em uma instalação nova, o primeiro acesso criado em `/admin/setup` já é Dev.
 
 ## Configurações da loja
 
+Em **Infos Loja**, preencha o endereço comercial, o CEP e o CNPJ que podem
+ser publicados. O endereço aparece em **Contato** e o CNPJ aparece no rodapé.
+Em **SEO**, defina o nome do site, o título e a descrição da página inicial
+e a imagem de compartilhamento. Aplique a migração
+`009_store_settings.sql` para liberar as duas abas.
+
 Com o perfil **Dev**, acesse **Configurações → Manutenção** para ver e executar
 as migrações pendentes. Em uma atualização, envie os arquivos da versão junto
 com seus arquivos em `database/migrations/`. Use um backup antes de aplicar

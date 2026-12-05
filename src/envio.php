@@ -9,7 +9,7 @@ $koeiConfig = json_encode(['csrf' => csrfToken(), 'catalog' => $catalog], JSON_U
 <head>
 <link rel="icon" href="/favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48">
 <meta charset="utf-8">
-<title>Camila Koei · Envio e trocas</title>
+<?php SiteSeo::render('envio', 'Envio e trocas'); ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Cormorant+Garamond:wght@400;500&amp;display=swap" rel="stylesheet">
@@ -223,7 +223,7 @@ table.k-t th{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:
 <div style="flex: 0 1 460px; min-width: 0; padding-bottom: 4px"><svg aria-hidden="true" viewBox="-6 -6 786 112" style="width: 100%; height: auto; display: block" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M60 20 C48 2 24 0 12 14 C-2 32 -2 70 12 86 C24 100 48 98 60 80"/><path transform="translate(86 0)" d="M0 100 L29 1 L58 100"/><path transform="translate(86 0)" d="M12 64 L46 63"/><path transform="translate(168 0)" d="M2 100 L5 2 L34 72 L63 1 L66 100"/><path transform="translate(268 0)" d="M4 0 L2 100"/><path transform="translate(306 0)" d="M3 0 L1 98 L48 97"/><path transform="translate(378 0)" d="M0 100 L29 1 L58 100"/><path transform="translate(378 0)" d="M12 64 L46 63"/><path transform="translate(516 0)" d="M4 0 L2 100"/><path transform="translate(516 0)" d="M50 4 C34 22 18 40 6 51 C20 64 36 80 52 98"/><path transform="translate(592 0)" d="M32 1 C52 1 63 22 63 50 C63 80 50 99 31 99 C12 99 1 78 1 50 C1 22 13 1 32 1 Z"/><path transform="translate(680 0)" d="M1 6 L47 4"/><path transform="translate(680 0)" d="M4 50 L42 49"/><path transform="translate(680 0)" d="M2 94 L48 93"/><path transform="translate(760 0)" d="M4 0 L2 100"/></svg></div>
 </div>
 <div style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 36px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: #F7E4D8">
-<span>Camila Koei Cerâmica · [CNPJ] · <a href="privacidade" style="color: #F7E4D8; text-decoration: none">Privacidade</a> · <a href="termos" style="color: #F7E4D8; text-decoration: none">Termos de uso</a></span>
+<span>Camila Koei Cerâmica<?php if (!empty(StoreSettings::publicValues()['cnpj'])): ?> · <?php require ROOT_PATH . '/app/views/store-cnpj.php'; ?><?php endif; ?> · <a href="privacidade" style="color: #F7E4D8; text-decoration: none">Privacidade</a> · <a href="termos" style="color: #F7E4D8; text-decoration: none">Termos de uso</a></span>
 <span>Feito em Minas Gerais</span>
 </div>
 </footer>

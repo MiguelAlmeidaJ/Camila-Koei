@@ -3,10 +3,13 @@ declare(strict_types=1);
 require __DIR__ . '/../app/bootstrap.php';
 AdminAuth::requireDev();
 
-$socialUrl = AdminLayout::url('configuracoes');
+$tabs = ['loja' => 'Infos Loja', 'seo' => 'SEO', 'redes-sociais' => 'Redes Sociais', 'manutencao' => 'Manutenção'];
+$tab = is_string($_GET['aba'] ?? null) && isset($tabs[$_GET['aba']]) ? $_GET['aba'] : 'loja';
+$tabUrl = static fn(string $key): string => AdminLayout::url('configuracoes', $key === 'loja' ? [] : ['aba' => $key]);
+$socialUrl = $tabUrl('redes-sociais');
 $maintenanceUrl = AdminLayout::url('configuracoes', ['aba' => 'manutencao']);
-$maintenance = ($_GET['aba'] ?? null) === 'manutencao';
 $contacts = null;
+$settings = null;
 $submitted = null;
 $migrations = [];
 $error = '';
@@ -14,10 +17,18 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'POST') {
     $action = $_POST['action'] ?? null;
-    $maintenance = $action === 'migrate';
     requireCsrf($_POST);
     try {
-        if ($action === 'save_contacts') {
+        if ($action === 'save_store' || $action === 'save_seo') {
+            $tab = $action === 'save_store' ? 'loja' : 'seo';
+            $submitted = array_intersect_key($_POST, StoreSettings::FIELDS[$tab]);
+            if (StoreSettings::get() === null) {
+                throw new RuntimeException('Aplique a migração de configurações na aba Manutenção.');
+            }
+            StoreSettings::save($tab, $submitted);
+            flash('success', $tab === 'loja' ? 'Informações da loja atualizadas.' : 'Configurações de SEO atualizadas.');
+        } elseif ($action === 'save_contacts') {
+            $tab = 'redes-sociais';
             $submitted = [];
             foreach (StoreContacts::EMPTY as $field => $default) {
                 $value = $_POST[$field] ?? $default;
@@ -32,6 +43,7 @@ if ($method === 'POST') {
             StoreContacts::save($submitted);
             flash('success', 'Contatos atualizados no site.');
         } elseif ($action === 'migrate') {
+            $tab = 'manutencao';
             $count = AdminMigrations::runPending();
             flash('success', match ($count) {
                 0 => 'Nenhuma migração pendente.',
@@ -41,7 +53,7 @@ if ($method === 'POST') {
         } else {
             throw new InvalidArgumentException('Ação inválida.');
         }
-        header('Location: ' . ($maintenance ? $maintenanceUrl : $socialUrl), true, 303);
+        header('Location: ' . $tabUrl($tab), true, 303);
         exit;
     } catch (PDOException $exception) {
         error_log('Configurações: ' . $exception->getMessage());
@@ -58,10 +70,12 @@ if ($method === 'POST') {
 }
 
 try {
-    if ($maintenance) {
+    if ($tab === 'manutencao') {
         $migrations = AdminMigrations::status();
-    } else {
+    } elseif ($tab === 'redes-sociais') {
         $contacts = StoreContacts::get();
+    } else {
+        $settings = StoreSettings::get();
     }
 } catch (PDOException $exception) {
     error_log('Configurações: ' . $exception->getMessage());
@@ -72,11 +86,45 @@ try {
 AdminLayout::header('Configurações', 'settings');
 ?>
 <nav class="settings-tabs" aria-label="Seções de Configurações">
-    <a href="<?= h($socialUrl) ?>"<?= !$maintenance ? ' aria-current="page"' : '' ?>>Redes Sociais</a>
-    <a href="<?= h($maintenanceUrl) ?>"<?= $maintenance ? ' aria-current="page"' : '' ?>>Manutenção</a>
+    <?php foreach ($tabs as $key => $label): ?>
+        <a href="<?= h($tabUrl($key)) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+    <?php endforeach; ?>
 </nav>
 <?php if ($error !== ''): ?><div class="admin-alert error" role="alert"><?= h($error) ?></div><?php endif; ?>
-<?php if (!$maintenance): ?>
+<?php if (isset(StoreSettings::FIELDS[$tab])): ?>
+    <section class="admin-card settings-card" aria-labelledby="dados-configuracao">
+        <div class="card-head"><h2 id="dados-configuracao"><?= $tab === 'loja' ? 'Informações da loja' : 'Busca e compartilhamento' ?></h2></div>
+        <?php if ($settings === null): ?>
+            <p>Para liberar estes campos, aplique <code>009_store_settings.sql</code> em <a class="admin-link" href="<?= h($maintenanceUrl) ?>">Manutenção</a>.</p>
+        <?php else: ?>
+            <p><?= $tab === 'loja'
+                ? 'Os dados preenchidos serão públicos. O CNPJ aparece no rodapé e o endereço na página de Contato.'
+                : 'O nome identifica a loja. O título e a descrição complementam a página inicial e a imagem é usada em compartilhamentos.' ?></p>
+            <form class="admin-form" action="<?= h($tabUrl($tab)) ?>" method="post">
+                <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+                <input type="hidden" name="action" value="<?= $tab === 'loja' ? 'save_store' : 'save_seo' ?>">
+                <?php foreach (StoreSettings::FIELDS[$tab] as $key => [$label, $limit]): ?>
+                    <?php
+                    $value = $submitted[$key] ?? $settings[$key] ?? '';
+                    $value = is_string($value) ? $value : '';
+                    $wide = in_array($key, ['site_description', 'share_image'], true);
+                    ?>
+                    <label<?= $wide ? ' class="full"' : '' ?>><?= h($label) ?>
+                        <?php if ($key === 'site_description'): ?>
+                            <textarea class="admin-textarea" name="<?= h($key) ?>" maxlength="<?= $limit ?>" rows="3"><?= h($value) ?></textarea>
+                            <small>Resuma o que a loja vende e o que a diferencia.</small>
+                        <?php else: ?>
+                            <input class="admin-input" name="<?= h($key) ?>" maxlength="<?= $limit ?>" value="<?= h($value) ?>"<?= $key === 'postal_code' ? ' inputmode="numeric" placeholder="00000-000"' : '' ?>>
+                            <?php if ($key === 'share_image'): ?><small>Use uma URL HTTPS ou um caminho de imagem em /assets/.</small><?php endif; ?>
+                            <?php if ($key === 'home_title'): ?><small>Em branco, usa o nome do site.</small><?php endif; ?>
+                        <?php endif; ?>
+                    </label>
+                <?php endforeach; ?>
+                <div class="full"><button class="admin-btn" type="submit"><?= $tab === 'loja' ? 'Salvar informações' : 'Salvar SEO' ?></button></div>
+            </form>
+        <?php endif; ?>
+    </section>
+<?php elseif ($tab === 'redes-sociais'): ?>
     <section class="admin-card settings-card" aria-labelledby="contatos">
         <div class="card-head"><h2 id="contatos">Contatos da loja</h2></div>
         <?php if ($contacts === null): ?>

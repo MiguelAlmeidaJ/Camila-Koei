@@ -118,7 +118,9 @@ final class AdminMigrations
                 (SELECT COUNT(*) = 5 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'store_contacts'
                     AND COLUMN_NAME IN ('id','whatsapp','instagram','tiktok','email')) AS `007_store_contacts.sql`,
                 (SELECT COUNT(*) = 3 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders'
-                    AND COLUMN_NAME IN ('payment_method','checkout_key','mp_checkout_url')) AS `008_customer_checkout.sql`
+                    AND COLUMN_NAME IN ('payment_method','checkout_key','mp_checkout_url')) AS `008_customer_checkout.sql`,
+                (SELECT COUNT(*) = 2 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'store_settings'
+                    AND COLUMN_NAME IN ('setting_key','setting_value')) AS `009_store_settings.sql`
         ")->fetch();
     }
 

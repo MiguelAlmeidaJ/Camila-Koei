@@ -9,7 +9,7 @@ $koeiConfig = json_encode(['csrf' => csrfToken(), 'catalog' => $catalog], JSON_U
 <head>
 <link rel="icon" href="/favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48">
 <meta charset="utf-8">
-<title>Camila Koei · Canecas</title>
+<?php SiteSeo::render('canecas', 'Canecas', 'Conheça as canecas de cerâmica feitas à mão por Camila Koei.'); ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap" rel="stylesheet">
@@ -181,6 +181,9 @@ details summary::-webkit-details-marker{display:none}
     <?php require __DIR__ . '/../app/views/store-contact-links.php'; ?>
     <?php require __DIR__ . '/../app/views/store-social-links.php'; ?>
 </div>
+<?php endif; ?>
+<?php if (!empty(StoreSettings::publicValues()['cnpj'])): ?>
+<p style="margin: 14px 0 0; font-size: 14px"><?php require ROOT_PATH . '/app/views/store-cnpj.php'; ?></p>
 <?php endif; ?>
 </footer>
 
