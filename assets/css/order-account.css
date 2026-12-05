@@ -1,0 +1,31 @@
+@font-face {
+    font-family: Camila;
+    src: url('/assets/fontes/CamilaKoei-Regular.woff2') format('woff2');
+    font-display: swap;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #FAF3E8 url('/assets/texturas/barro-creme.jpg') center top; color: #2A1F17; font-family: 'DM Sans', sans-serif; }
+.order-shell { width: min(calc(100% - 32px), 740px); margin: 36px auto 56px; }
+.order-brand { display: inline-flex; margin-bottom: 20px; }
+.order-brand img { display: block; height: 72px; }
+.order-card { padding: clamp(22px, 5vw, 48px); border: 1px solid #e4c7b7; border-radius: 28px; background: #fffdf7; }
+.order-card h1, .order-card h2 { font-family: Camila, Georgia, serif; font-weight: 400; color: #9e4328; line-height: 1.1; margin: 0; }
+.order-card h1 { font-size: clamp(36px, 8vw, 66px); }
+.order-card h2 { font-size: 32px; }
+.order-card p { line-height: 1.55; }
+.order-card section, .order-details { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e4c7b7; }
+.order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+.order-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 9px 20px; border: 1px solid #9e4328; border-radius: 999px; background: #9e4328; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.order-btn.secondary { background: transparent; color: #903b23; }
+.order-btn[hidden] { display: none; }
+.order-link { color: #903b23; text-underline-offset: 3px; }
+.order-detail { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.order-detail dd { margin: 0; font-weight: 700; }
+.order-qr { display: block; width: min(224px, 100%); height: auto; padding: 8px; margin: 16px auto; background: white; }
+.order-form { display: grid; gap: 14px; margin: 16px 0 0; }
+.order-form label, .order-field { display: grid; gap: 6px; }
+.order-field input, .order-form input:not([type='hidden']) { width: 100%; min-height: 46px; padding: 10px 13px; border: 1px solid #ad9589; border-radius: 12px; background: white; color: inherit; font: inherit; }
+.order-list { padding: 0; list-style: none; }
+.order-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid #e4c7b7; }
+.order-error { padding: 10px 13px; border-radius: 10px; background: #ffe8df; color: #792c1b; }

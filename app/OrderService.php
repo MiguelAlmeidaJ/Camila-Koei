@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 final class OrderService
 {
-    private const RESERVED = ['pending_payment', 'payment_pending'];
+    public const RESERVED = ['pending_payment', 'payment_pending'];
     private const RELEASED = ['cancelled', 'payment_failed', 'payment_error'];
 
     public static function create(array $data): array
     {
         foreach (['name', 'email', 'phone', 'postal_code', 'number', 'address', 'city', 'state', 'shipping_id'] as $field) {
-            if (trim((string) ($data[$field] ?? '')) === '') {
+            if (!is_string($data[$field] ?? null) || trim($data[$field]) === '') {
                 throw new InvalidArgumentException('Preencha todos os campos obrigatórios.');
             }
         }
@@ -20,20 +20,18 @@ final class OrderService
         if (strlen($postalCode) !== 8 || !preg_match('/^[a-z]{2}$/i', trim($data['state']))) {
             throw new InvalidArgumentException('Informe um CEP com 8 números e a sigla do estado.');
         }
-        $attempt = (string) ($data['checkout_attempt'] ?? '');
+        $attempt = $data['checkout_attempt'] ?? '';
+        if (!is_string($attempt) || !preg_match('/\A[a-f0-9]{32}\z/', $attempt)) {
+            throw new InvalidArgumentException('Atualize a página do checkout para continuar.');
+        }
         $quoteId = (string) ($data['shipping_quote_id'] ?? '');
-        unset($data['csrf'], $data['shipping_quote_id'], $data['checkout_attempt'], $data['frete']);
-        ksort($data);
-        $attemptKey = hash('sha256', serialize([$attempt, $data, $_SESSION['cart'] ?? []]));
-        $existing = $_SESSION['checkout_payments'][$attemptKey] ?? null;
-        if ($existing) {
-            $order = self::findByPublicId($existing['order']);
-            if (in_array($order['status'] ?? '', ['pending_payment', 'payment_failed'], true)) {
-                return $existing;
-            }
-            if ($order && !in_array($order['status'], ['payment_error', 'cancelled'], true)) {
-                return ['order' => $existing['order'], 'checkout_url' => appUrl('pagamento?order=' . $existing['order'])];
-            }
+        $attemptKey = hash_hmac('sha256', $attempt, csrfToken());
+        $db = Database::connection();
+        $previous = $db->prepare('SELECT * FROM orders WHERE checkout_key = ?');
+        $previous->execute([$attemptKey]);
+        if ($order = $previous->fetch()) {
+            self::rememberCheckout($attemptKey, $order['public_id']);
+            return self::startPayment($order);
         }
         MercadoPago::requireCheckoutConfiguration();
         $cart = Cart::details();
@@ -41,7 +39,6 @@ final class OrderService
             throw new InvalidArgumentException('Sua sacola está vazia.');
         }
         $shipping = MelhorEnvio::selected((string) $data['shipping_id'], $quoteId, $postalCode, $cart);
-        $db = Database::connection();
         $db->beginTransaction();
         try {
             usort($cart['items'], static fn(array $a, array $b): int => $a['product']['id'] <=> $b['product']['id']);
@@ -60,12 +57,16 @@ final class OrderService
             }
             $publicId = strtoupper(bin2hex(random_bytes(5)));
             $total = round($cart['subtotal'] + (float) $shipping['price'], 2);
-            $insert = $db->prepare('INSERT INTO orders (public_id, user_id, status, customer_name, customer_email, customer_phone, postal_code, address_line, address_number, address_extra, city, state, gift, subtotal, shipping_amount, shipping_service, shipping_quote_id, total) VALUES (?, ?, "pending_payment", ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $insert = $db->prepare("INSERT INTO orders
+                (public_id, user_id, status, customer_name, customer_email, customer_phone, postal_code,
+                 address_line, address_number, address_extra, city, state, gift, subtotal, shipping_amount,
+                 shipping_service, shipping_quote_id, total, checkout_key)
+                VALUES (?, ?, 'pending_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $insert->execute([
-                $publicId, $_SESSION['user_id'] ?? null, trim($data['name']), strtolower(trim($data['email'])), trim($data['phone']),
+                $publicId, CustomerAccount::current()['id'] ?? null, trim($data['name']), strtolower(trim($data['email'])), trim($data['phone']),
                 $postalCode, trim($data['address']), trim($data['number']), trim((string) ($data['extra'] ?? '')),
                 trim($data['city']), strtoupper(trim($data['state'])), (int) !empty($data['gift']), $cart['subtotal'], $shipping['price'],
-                trim($shipping['company'] . ' ' . $shipping['name']), $shipping['id'], $total,
+                trim($shipping['company'] . ' ' . $shipping['name']), $shipping['id'], $total, $attemptKey,
             ]);
             $orderId = (int) $db->lastInsertId();
             $itemInsert = $db->prepare('INSERT INTO order_items (order_id, product_id, product_slug, product_name, quantity, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -81,20 +82,40 @@ final class OrderService
             throw $error;
         }
 
-        $order = self::findByPublicId($publicId);
-        $items = self::items((int) $order['id']);
+        self::rememberCheckout($attemptKey, $publicId);
+        return self::startPayment(self::findByPublicId($publicId));
+    }
+
+    private static function startPayment(array $order): array
+    {
+        $return = ['order' => $order['public_id'], 'checkout_url' => self::pageUrl($order['public_id'])];
+        if (!in_array($order['status'], self::RESERVED, true) || $order['mp_payment_id'] || $order['payment_method'] === 'pix') {
+            return $return;
+        }
+        if ($order['mp_checkout_url']) {
+            $return['checkout_url'] = $order['mp_checkout_url'];
+            return $return;
+        }
+        MercadoPago::requireCheckoutConfiguration();
         try {
-            $preference = MercadoPago::createPreference($order, $items);
-            $update = $db->prepare('UPDATE orders SET mp_preference_id = ? WHERE id = ?');
-            $update->execute([$preference['id'], $order['id']]);
-        } catch (Throwable $error) {
-            self::releaseReservation((int) $order['id'], 'payment_error');
+            $preference = MercadoPago::createPreference($order, self::items((int) $order['id']));
+            Database::connection()->prepare('UPDATE orders SET mp_preference_id = ?, mp_checkout_url = ? WHERE id = ?')
+                ->execute([$preference['id'], $preference['checkout_url'], $order['id']]);
+            $return['checkout_url'] = $preference['checkout_url'];
+            return $return;
+        } catch (RuntimeException $error) {
+            $code = $error->getCode();
+            if (is_int($code) && $code >= 400 && $code < 500 && !in_array($code, [408, 409, 429], true)) {
+                self::releaseReservation((int) $order['id'], 'payment_error');
+            }
             throw $error;
         }
-        $result = ['order' => $publicId, 'checkout_url' => $preference['checkout_url']];
-        $_SESSION['checkout_payments'] = array_slice($_SESSION['checkout_payments'] ?? [], -11, null, true);
-        $_SESSION['checkout_payments'][$attemptKey] = $result;
-        return $result;
+    }
+
+    private static function rememberCheckout(string $key, string $publicId): void
+    {
+        $_SESSION['checkout_payments'][$key] = ['order' => $publicId];
+        $_SESSION['checkout_payments'] = array_slice($_SESSION['checkout_payments'], -20, null, true);
     }
 
     public static function applyPayment(array $payment): void
@@ -108,7 +129,7 @@ final class OrderService
             'approved' => 'paid',
             'pending', 'in_process', 'authorized', 'in_mediation' => 'payment_pending',
             'rejected' => 'payment_failed',
-            'cancelled' => 'cancelled',
+            'cancelled', 'expired' => 'cancelled',
             'refunded' => 'refunded',
             'charged_back' => 'charged_back',
             default => null,
@@ -148,6 +169,11 @@ final class OrderService
     {
         if (($payment['currency_id'] ?? '') !== 'BRL' || !is_numeric($payment['transaction_amount'] ?? null)
             || round((float) $payment['transaction_amount'], 2) !== (float) $order['total']) {
+            return false;
+        }
+        if (($order['payment_method'] ?? null) === 'pix'
+            && (($payment['payment_method_id'] ?? '') !== 'pix'
+                || ($order['mp_payment_id'] && $order['mp_payment_id'] !== $paymentId))) {
             return false;
         }
         if (in_array($order['status'], ['refunded', 'charged_back'], true)) {
@@ -190,6 +216,53 @@ final class OrderService
         $query = Database::connection()->prepare('SELECT * FROM orders WHERE public_id = ?');
         $query->execute([$id]);
         return $query->fetch() ?: [];
+    }
+
+    public static function pageUrl(string $id): string
+    {
+        return '/pagamento?order=' . rawurlencode($id);
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'pending_payment', 'payment_pending' => 'Aguardando pagamento',
+            'paid', 'paid_stock_issue' => 'Pagamento confirmado',
+            'preparing' => 'Em preparação',
+            'shipped' => 'Enviado',
+            'delivered' => 'Entregue',
+            'payment_failed', 'payment_error' => 'Pagamento não concluído',
+            'cancelled' => 'Cancelado',
+            'refunded' => 'Reembolsado',
+            'charged_back' => 'Pagamento contestado',
+            default => 'Pedido recebido',
+        };
+    }
+
+    public static function sessionCheckout(string $id): ?array
+    {
+        foreach ($_SESSION['checkout_payments'] ?? [] as $entry) {
+            if ($entry['order'] === $id) {
+                return $entry;
+            }
+        }
+        return null;
+    }
+
+    public static function forViewer(mixed $id): array
+    {
+        if (!is_string($id) || !preg_match('/\A[0-9a-f]{10}\z/i', $id)) {
+            return [];
+        }
+        $order = self::findByPublicId(strtoupper($id));
+        if (!$order) {
+            return [];
+        }
+        $owner = (int) $order['user_id'];
+        if ($owner > 0 ? $owner === (int) (CustomerAccount::current()['id'] ?? 0) : self::sessionCheckout($order['public_id']) !== null) {
+            return $order;
+        }
+        return [];
     }
 
     private static function items(int $orderId): array

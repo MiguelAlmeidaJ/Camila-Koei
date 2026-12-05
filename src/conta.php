@@ -226,14 +226,11 @@ a{color:#AE4E30}a:hover{color:#7E3420}
         <?php endif; ?>
     <?php endif; ?>
 </section>
-<form onsubmit="event.preventDefault(); this.querySelector('.k-msg').hidden=false" style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; border-radius: 28px; padding: 44px 40px; box-shadow: 0 18px 40px -24px rgba(42,31,23,.4); background: #AE4E30; color: #FAF3E8; display: flex; flex-direction: column; gap: 18px">
-<h2 class="k-hand" style="margin: 0; font-size: 40px; line-height: 1.1; color: #F2C14E">Primeira vez?</h2>
-<p style="margin: 0; font-size: 16px; line-height: 1.6">Crie sua conta para acompanhar pedidos, guardar endereços e saber primeiro das fornadas novas.</p>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Nome<input type="text" autocomplete="name" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17; border: none"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">E-mail<input type="email" autocomplete="email" style="height: 52px; padding: 0 16px; border: 1.5px solid rgba(42,31,23,.22); border-radius: 14px; background: #FFFDF9; font: 16px 'DM Sans', sans-serif; color: #2A1F17; border: none"></label>
-<button type="submit" style="height: 54px; border: none; border-radius: 999px; background: #AE4E30; color: #FFFFFF; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; background: #F2C14E; color: #2A1F17">Criar minha conta</button>
-<p class="k-msg" hidden style="margin: 0; font-size: 14px">Aqui é só o visual: o cadastro de verdade vem com a plataforma da loja.</p>
-</form>
+<section class="t-areia k-account-admin" aria-labelledby="k-customer-title">
+    <h2 class="k-hand" id="k-customer-title" style="margin: 0; font-size: 40px; line-height: 1.1">Meus pedidos</h2>
+    <p>Entre com sua conta de cliente para consultar as compras. Voc? pode criar sua conta ap?s o pagamento do primeiro pedido.</p>
+    <a class="k-account-submit" href="/minha-conta"><?= CustomerAccount::current() ? 'Ver meus pedidos' : 'Entrar como cliente' ?></a>
+</section>
 </div>
 </section>
 </main>

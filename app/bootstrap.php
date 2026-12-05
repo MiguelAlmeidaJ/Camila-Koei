@@ -52,7 +52,7 @@ function env(string $name, ?string $default = null): ?string
 
 function appUrl(string $path = ''): string
 {
-    return rtrim((string) env('APP_URL', 'https://camiliakoei.com.br'), '/') . '/' . ltrim($path, '/');
+    return rtrim((string) env('APP_URL', 'https://camilakoei.com.br'), '/') . '/' . ltrim($path, '/');
 }
 
 function jsonResponse(array $data, int $status = 200): never

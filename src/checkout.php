@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../app/bootstrap.php';
 $catalog = pageCatalog();
+$customer = CustomerAccount::current();
 $catalogJson = json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $koeiConfig = json_encode(
     ['csrf' => csrfToken(), 'catalog' => $catalog, 'checkoutAttempt' => bin2hex(random_bytes(16))],
@@ -125,6 +126,13 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 .k-location-button:disabled { opacity: .6; cursor: wait; }
 .k-postal-group p { margin: 0; color: #5E4E42; font-size: 13px; }
 .k-postal-group [role="status"]:empty { display: none; }
+.k-cep-search { display: grid; gap: 8px; }
+.k-cep-search [hidden] { display: none; }
+.k-cep-search p { margin: 0; font-size: 13px; color: #5E4E42; }
+.k-cep-results { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.k-cep-results button { display: block; width: 100%; padding: 12px 16px; text-align: left; border: 1px solid rgba(174,78,48,.3); border-radius: 14px; background: #FFFDF8; color: inherit; font: inherit; cursor: pointer; }
+.k-cep-results button:hover { border-color: #AE4E30; }
+.k-cep-results strong, .k-cep-results small { display: block; }
 .k-step-wide, .k-step-actions { grid-column: 1 / -1; }
 .k-step-actions { display: flex; justify-content: flex-end; }
 .k-checkout-action { min-height: 50px; padding: 0 24px; border: 0; border-radius: 999px; background: #AE4E30; color: #FFF; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; }
@@ -180,9 +188,9 @@ a{color:#AE4E30}a:hover{color:#7E3420}
     <details class="k-stp" open>
         <summary><span class="k-hand k-step-number">1</span><span>Seus dados</span></summary>
         <div class="k-step-fields">
-            <label class="k-step-wide">Nome completo<input type="text" name="name" autocomplete="name" required></label>
-            <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
-            <label>Celular<input type="tel" name="phone" autocomplete="tel" required></label>
+            <label class="k-step-wide">Nome completo<input type="text" name="name" autocomplete="name" value="<?= h($customer['name'] ?? '') ?>" required></label>
+            <label>E-mail<input type="email" name="email" autocomplete="email" value="<?= h($customer['email'] ?? '') ?>" required></label>
+            <label>Celular<input type="tel" name="phone" autocomplete="tel" value="<?= h($customer['phone'] ?? '') ?>" required></label>
             <div class="k-step-actions"><button class="k-checkout-action" type="button" data-next-step hidden>Próxima etapa</button></div>
         </div>
     </details>
@@ -190,7 +198,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
         <summary><span class="k-hand k-step-number">2</span><span>Entrega</span></summary>
         <div class="k-step-fields k-delivery-fields">
             <div class="k-step-wide k-postal-group">
-                <label>CEP<input type="text" name="postal_code" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" title="Informe um CEP com 8 números" aria-describedby="koei-postal-status" required></label>
+                <label>CEP<input type="text" name="postal_code" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}-?[0-9]{3}" maxlength="9" placeholder="00000-000" title="Informe um CEP com 8 números" aria-describedby="koei-postal-status" required></label>
                 <button class="k-location-button" type="button" id="koei-use-location" aria-describedby="koei-location-note" hidden>Não sei meu CEP, buscar pela localização atual</button>
                 <p id="koei-location-note" hidden>Com sua permissão, o BigDataCloud recebe as coordenadas e o IP para sugerir um CEP.</p>
                 <p id="koei-postal-status" role="status"></p>
@@ -200,6 +208,11 @@ a{color:#AE4E30}a:hover{color:#7E3420}
             <label>Complemento<input type="text" name="extra" autocomplete="address-line2"></label>
             <label class="k-field-city">Cidade<input type="text" name="city" autocomplete="address-level2" required></label>
             <label>Estado (UF)<input type="text" name="state" autocomplete="address-level1" pattern="[A-Za-z]{2}" maxlength="2" placeholder="MG" title="Informe a sigla de duas letras do estado" required></label>
+            <div class="k-step-wide k-cep-search">
+                <button class="k-location-button" type="button" id="koei-search-cep" aria-describedby="koei-cep-search-status" hidden>Buscar CEP pelo endereço</button>
+                <p id="koei-cep-search-status" role="status" hidden></p>
+                <ul id="koei-cep-results" class="k-cep-results" aria-label="CEPs encontrados" hidden></ul>
+            </div>
             <div class="k-step-wide" id="koei-shipping-options"></div>
             <label class="k-step-wide k-shipping-option"><input type="radio" name="frete" value="pickup"><span><strong>Retirar no ateliê</strong><span>Grátis · combine o horário após a compra</span></span></label>
             <label class="k-step-wide k-gift-option"><input type="checkbox" name="gift"><span>É presente <span class="k-hand">· quero embalagem especial</span></span></label>
@@ -209,7 +222,7 @@ a{color:#AE4E30}a:hover{color:#7E3420}
     <details class="k-stp">
         <summary><span class="k-hand k-step-number">3</span><span>Pagamento</span></summary>
         <div class="k-step-fields">
-            <p class="k-step-wide">Você escolhe a forma de pagamento na página segura do Mercado Pago.</p>
+            <p class="k-step-wide">Escolha Pix ou cartão na página do Mercado Pago. Depois, volte à loja para acompanhar o pedido.</p>
             <div class="k-step-actions"><button class="k-checkout-action" type="submit" disabled>Ir para o pagamento</button></div>
         </div>
     </details>

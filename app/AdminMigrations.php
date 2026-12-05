@@ -116,7 +116,9 @@ final class AdminMigrations
                 AND EXISTS(SELECT 1 FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE()
                     AND TABLE_NAME = 'admin_audit_log' AND CONSTRAINT_NAME = 'fk_audit_admin' AND DELETE_RULE = 'SET NULL') AS `006_admin_users.sql`,
                 (SELECT COUNT(*) = 5 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'store_contacts'
-                    AND COLUMN_NAME IN ('id','whatsapp','instagram','tiktok','email')) AS `007_store_contacts.sql`
+                    AND COLUMN_NAME IN ('id','whatsapp','instagram','tiktok','email')) AS `007_store_contacts.sql`,
+                (SELECT COUNT(*) = 3 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders'
+                    AND COLUMN_NAME IN ('payment_method','checkout_key','mp_checkout_url')) AS `008_customer_checkout.sql`
         ")->fetch();
     }
 

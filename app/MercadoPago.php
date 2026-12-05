@@ -4,13 +4,20 @@ declare(strict_types=1);
 final class MercadoPago
 {
     private const API = 'https://api.mercadopago.com';
+    public const MISSING_TOKEN = 1001;
+    public const INVALID_APP_URL = 1002;
+    public const MISSING_WEBHOOK_SECRET = 1003;
 
     public static function requireCheckoutConfiguration(): void
     {
         self::token();
-        if (env('APP_ENV', 'production') === 'production'
-            && (parse_url(appUrl(), PHP_URL_SCHEME) !== 'https' || !env('MERCADO_PAGO_WEBHOOK_SECRET'))) {
-            throw new RuntimeException('O checkout em produção requer APP_URL HTTPS e o segredo do webhook.');
+        if (env('APP_ENV', 'production') === 'production') {
+            if (parse_url(appUrl(), PHP_URL_SCHEME) !== 'https') {
+                throw new RuntimeException('O checkout em produção requer APP_URL HTTPS.', self::INVALID_APP_URL);
+            }
+            if (self::webhookSecret(false) === '') {
+                throw new RuntimeException('Configure o segredo do webhook de pagamento.', self::MISSING_WEBHOOK_SECRET);
+            }
         }
     }
 
@@ -41,6 +48,9 @@ final class MercadoPago
                 'failure' => $returnUrl,
             ],
             'statement_descriptor' => 'CAMILA KOEI',
+            'payment_methods' => [
+                'excluded_payment_types' => [['id' => 'ticket'], ['id' => 'digital_currency']],
+            ],
         ];
         if (parse_url($returnUrl, PHP_URL_SCHEME) === 'https') {
             $payload['auto_return'] = 'approved';
@@ -55,16 +65,16 @@ final class MercadoPago
         return ['id' => (string) $preference['id'], 'checkout_url' => $url];
     }
 
-    public static function payment(string $id): array
+    public static function payment(string $id, bool $pix = false): array
     {
         return ApiClient::request('GET', self::API . '/v1/payments/' . rawurlencode($id), [
-            'Authorization: Bearer ' . self::token(),
+            'Authorization: Bearer ' . self::token($pix),
         ]);
     }
 
-    public static function validSignature(string $dataId): bool
+    public static function validSignature(string $dataId, bool $pix = false): bool
     {
-        $secret = (string) env('MERCADO_PAGO_WEBHOOK_SECRET', '');
+        $secret = self::webhookSecret($pix);
         $signature = (string) ($_SERVER['HTTP_X_SIGNATURE'] ?? '');
         $requestId = (string) ($_SERVER['HTTP_X_REQUEST_ID'] ?? '');
         preg_match('/(?:^|,)\s*ts=(\d+)\s*(?:,|$)/', $signature, $ts);
@@ -76,11 +86,18 @@ final class MercadoPago
         return hash_equals(strtolower($v1[1]), hash_hmac('sha256', $manifest, $secret));
     }
 
-    private static function token(): string
+    private static function webhookSecret(bool $pix): string
     {
-        $token = (string) env('MERCADO_PAGO_ACCESS_TOKEN', '');
+        return (string) ($pix && env('MERCADO_PAGO_PIX_ACCESS_TOKEN')
+            ? env('MERCADO_PAGO_PIX_WEBHOOK_SECRET', '')
+            : env('MERCADO_PAGO_WEBHOOK_SECRET', ''));
+    }
+
+    private static function token(bool $pix = false): string
+    {
+        $token = (string) (($pix ? env('MERCADO_PAGO_PIX_ACCESS_TOKEN') : null) ?: env('MERCADO_PAGO_ACCESS_TOKEN', ''));
         if ($token === '') {
-            throw new RuntimeException('Configure MERCADO_PAGO_ACCESS_TOKEN para iniciar o pagamento.');
+            throw new RuntimeException('Configure o Access Token para iniciar o pagamento.', self::MISSING_TOKEN);
         }
         return $token;
     }

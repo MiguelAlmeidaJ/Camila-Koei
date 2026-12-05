@@ -85,6 +85,20 @@
     catch (_) { return []; }
   }
 
+  function maskNumericField(field, format) {
+    const original = field.value;
+    const formatted = format(original.replace(/\D/g, ''));
+    if (original === formatted) return;
+    let digitsBeforeCaret = original.slice(0, field.selectionStart).replace(/\D/g, '').length;
+    let cursor = 0;
+    while (cursor < formatted.length && digitsBeforeCaret > 0) {
+      if (/\d/.test(formatted[cursor])) digitsBeforeCaret -= 1;
+      cursor += 1;
+    }
+    field.value = formatted;
+    field.setSelectionRange(cursor, cursor);
+  }
+
   function checkoutSetup() {
     if (!/\/checkout\/?$/.test(location.pathname)) return;
     const form = document.getElementById('checkout-form');
@@ -95,6 +109,9 @@
     const postalField = form.elements.namedItem('postal_code');
     const postalStatus = document.getElementById('koei-postal-status');
     const locationButton = document.getElementById('koei-use-location');
+    const addressSearchButton = document.getElementById('koei-search-cep');
+    const addressSearchStatus = document.getElementById('koei-cep-search-status');
+    const addressResults = document.getElementById('koei-cep-results');
     const addressFields = {
       address: form.elements.namedItem('address'),
       city: form.elements.namedItem('city'),
@@ -114,10 +131,10 @@
     quoteBox.append(quoteStatus, quoteButton, quoteOptions);
     const errorBox = document.getElementById('checkout-error');
     const button = form.querySelector('button[type="submit"]');
-    const buttonText = button.textContent;
     let activeStep = 0;
     let unlockedStep = 0;
     let submitting = false;
+    let pendingPayment = null;
     form.noValidate = true;
 
     function showError(message) {
@@ -129,6 +146,9 @@
     function updateStepControls() {
       headings.forEach((heading, index) => heading.setAttribute('aria-disabled', String(submitting || index > unlockedStep)));
       button.disabled = submitting || activeStep !== 2 || unlockedStep < 2;
+      if (!submitting) {
+        button.textContent = pendingPayment ? 'Tentar novamente' : 'Ir para o pagamento';
+      }
     }
 
     function openStep(index, focus = true) {
@@ -175,6 +195,10 @@
     form.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || activeStep === 2 || !event.target.matches('input:not([type="radio"], [type="checkbox"])')) return;
       event.preventDefault();
+      if (activeStep === 1 && postalCode().length !== 8 && Object.values(addressFields).includes(event.target)) {
+        searchPostalCode();
+        return;
+      }
       advance();
     });
     form.addEventListener('input', event => {
@@ -196,15 +220,17 @@
     let quoteRequest = 0;
     let cartRevision = 0;
     const postalCode = () => postalField.value.replace(/\D/g, '');
-    const maskPostalCode = value => {
-      const digits = value.replace(/\D/g, '').slice(0, 8);
-      return digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
-    };
+    const formatPostalCode = digits => digits.slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2');
+    const isPostalCode = value => typeof value === 'string' && /^\d{5}-?\d{3}$/.test(value.trim());
+    const lookupOptions = () => ({
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)
+    });
     const filledAddress = new Map();
     let previousPostalCode = '';
     let postalTimer;
     let postalAttempt = 0;
     let locationAttempt = 0;
+    let addressSearchAttempt = 0;
 
     function selectShipping() {
       const id = form.querySelector('input[name="frete"]:checked')?.value;
@@ -273,6 +299,16 @@
       }
     }
 
+    function fillPostalAddress(data, canFill) {
+      const values = {address: data.logradouro, city: data.localidade, state: data.uf};
+      Object.entries(addressFields).forEach(([name, field]) => {
+        if (!values[name] || !canFill(name, field)) return;
+        field.value = values[name];
+        field.setCustomValidity('');
+        filledAddress.set(name, field.value);
+      });
+    }
+
     async function lookupPostalAddress(cep, attempt, fromLocation) {
       const before = Object.fromEntries(Object.entries(addressFields).map(([name, field]) => [name, field.value]));
       try {
@@ -283,19 +319,15 @@
         const data = await response.json();
         if (attempt !== postalAttempt) return;
         if (data.erro === true || data.erro === 'true' || !data.localidade || !data.uf) {
-          postalStatus.textContent = 'CEP não encontrado. Confira o número ou preencha o endereço manualmente.';
+          postalStatus.textContent = 'CEP não encontrado. Confira os números ou busque pelo endereço.';
           return;
         }
-        const values = {address: data.logradouro, city: data.localidade, state: data.uf};
-        Object.entries(addressFields).forEach(([name, field]) => {
-          if (!values[name] || field.value !== before[name]) return;
-          field.value = values[name];
-          field.setCustomValidity('');
-          filledAddress.set(name, field.value);
-        });
+        fillPostalAddress(data, (name, field) => field.value === before[name]
+          && (!fromLocation || !field.value || filledAddress.get(name) === field.value));
         postalStatus.textContent = fromLocation
           ? 'CEP sugerido pela localização. Confira o endereço antes de continuar.'
-          : !values.address ? 'Cidade e UF preenchidas. Informe o endereço.' : 'Endereço encontrado. Confira os dados e informe o número.';
+          : !data.logradouro ? 'Cidade e UF preenchidas. Informe o endereço.' : 'Endereço encontrado. Confira os dados e informe o número.';
+        if (fromLocation) quoteShipping();
       } catch (_) {
         if (attempt === postalAttempt) {
           postalStatus.textContent = fromLocation
@@ -305,9 +337,9 @@
       }
     }
 
-    function updatePostalCode(fromLocation = false) {
+    function updatePostalCode(fromLocation = false, selectedAddress = null) {
       const cep = postalCode();
-      if (cep === previousPostalCode && !fromLocation) return;
+      if (cep === previousPostalCode && !fromLocation && !selectedAddress) return;
       if (cep !== previousPostalCode) {
         filledAddress.forEach((value, name) => {
           if (addressFields[name].value === value) addressFields[name].value = '';
@@ -320,40 +352,121 @@
       const attempt = ++postalAttempt;
       postalStatus.textContent = '';
       if (cep.length !== 8) return;
+      if (selectedAddress) {
+        fillPostalAddress(selectedAddress, () => true);
+        postalStatus.textContent = 'CEP selecionado. Confira o endereço e informe o número.';
+        quoteShipping();
+        return;
+      }
       postalStatus.textContent = 'Buscando endereço…';
       postalTimer = setTimeout(() => {
         lookupPostalAddress(cep, attempt, fromLocation);
-        quoteShipping();
+        if (!fromLocation) quoteShipping();
       }, 250);
     }
 
+    function cancelAddressSearch() {
+      addressSearchAttempt += 1;
+      addressSearchButton.disabled = false;
+      addressSearchStatus.hidden = true;
+      addressResults.hidden = true;
+      addressResults.replaceChildren();
+    }
+
     function onPostalInput() {
-      const original = postalField.value;
-      const digitsBeforeCaret = original.slice(0, postalField.selectionStart).replace(/\D/g, '').length;
-      const formatted = maskPostalCode(original);
-      if (original !== formatted) {
-        postalField.value = formatted;
-        const cursor = Math.min(formatted.length, digitsBeforeCaret + Number(digitsBeforeCaret > 5));
-        postalField.setSelectionRange(cursor, cursor);
-      }
+      maskNumericField(postalField, formatPostalCode);
       if (postalCode() !== previousPostalCode) {
         locationAttempt += 1;
         locationButton.disabled = false;
+        cancelAddressSearch();
       }
       updatePostalCode();
     }
 
-    async function useLocation() {
-      if (!navigator.geolocation || !window.isSecureContext) {
-        postalStatus.textContent = 'A localização está indisponível aqui. Digite o CEP manualmente.';
+    function chooseAddress(result) {
+      cancelAddressSearch();
+      postalField.value = formatPostalCode(result.cep.replace(/\D/g, ''));
+      postalField.setCustomValidity('');
+      unlockedStep = Math.min(unlockedStep, 1);
+      updateStepControls();
+      updatePostalCode(false, result);
+      form.elements.namedItem('number').focus();
+    }
+
+    async function searchPostalCode() {
+      if (addressSearchButton.disabled) return;
+      const street = addressFields.address.value.trim();
+      const city = addressFields.city.value.trim();
+      const uf = addressFields.state.value.trim().toUpperCase();
+      const missing = street.length < 3 ? addressFields.address
+        : city.length < 3 ? addressFields.city : !/^[A-Z]{2}$/.test(uf) ? addressFields.state : null;
+      cancelAddressSearch();
+      addressSearchStatus.hidden = false;
+      if (missing) {
+        addressSearchStatus.textContent = 'Informe a rua, a cidade e a UF para buscar o CEP. Deixe o número no campo separado.';
+        missing.focus();
         return;
       }
+      locationAttempt += 1;
+      locationButton.disabled = false;
+      const attempt = addressSearchAttempt;
+      addressSearchButton.disabled = true;
+      addressSearchStatus.textContent = 'Buscando CEPs para esse endereço…';
+      try {
+        const path = [uf, city, street].map(encodeURIComponent).join('/');
+        const response = await fetch('https://viacep.com.br/ws/' + path + '/json/', lookupOptions());
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (attempt !== addressSearchAttempt) return;
+        const seen = new Set();
+        const results = (Array.isArray(data) ? data : []).filter(item => {
+          if (!isPostalCode(item?.cep) || !item.logradouro || seen.has(item.cep)) return false;
+          seen.add(item.cep);
+          return true;
+        });
+        if (!results.length) {
+          addressSearchStatus.textContent = 'Nenhum CEP encontrado. Confira a cidade e tente buscar só pelo nome da rua.';
+          return;
+        }
+        const items = results.slice(0, 10).map(result => {
+          const item = document.createElement('li');
+          const select = document.createElement('button');
+          select.type = 'button';
+          const title = document.createElement('strong');
+          title.textContent = result.cep + ' · ' + result.logradouro;
+          const detail = document.createElement('small');
+          detail.textContent = [result.complemento, result.bairro, result.localidade + '/' + result.uf].filter(Boolean).join(' · ');
+          select.append(title, detail);
+          select.addEventListener('click', () => chooseAddress(result));
+          item.append(select);
+          return item;
+        });
+        addressResults.replaceChildren(...items);
+        addressResults.hidden = false;
+        addressSearchStatus.textContent = results.length > items.length
+          ? 'Mostrando os 10 primeiros resultados. Refine a busca ou selecione seu endereço.'
+          : 'Selecione o CEP que corresponde ao seu endereço.';
+      } catch (_) {
+        if (attempt === addressSearchAttempt) {
+          addressSearchStatus.textContent = 'A busca de CEP está indisponível. Tente novamente ou informe o CEP manualmente.';
+        }
+      } finally {
+        if (attempt === addressSearchAttempt) addressSearchButton.disabled = false;
+      }
+    }
+
+    async function useLocation() {
+      if (!navigator.geolocation || !window.isSecureContext) {
+        postalStatus.textContent = 'A localização está indisponível. Informe o CEP ou busque pelo endereço.';
+        return;
+      }
+      cancelAddressSearch();
       const attempt = ++locationAttempt;
       locationButton.disabled = true;
       postalStatus.textContent = 'Buscando sua localização…';
       try {
         const {coords} = await new Promise((resolve, reject) =>
-          navigator.geolocation.getCurrentPosition(resolve, reject, {timeout: 10000, maximumAge: 60000})
+          navigator.geolocation.getCurrentPosition(resolve, reject, {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000})
         );
         if (attempt !== locationAttempt) return;
         const params = new URLSearchParams({
@@ -365,20 +478,25 @@
         if (!response.ok) throw new Error();
         const place = await response.json();
         if (attempt !== locationAttempt) return;
-        if (place.countryCode === 'BR' && /^[0-9]{5}-?[0-9]{3}$/.test(place.postcode)) {
-          postalField.value = maskPostalCode(place.postcode);
+        if (place.countryCode === 'BR' && isPostalCode(place.postcode)) {
+          postalField.value = formatPostalCode(place.postcode.replace(/\D/g, ''));
           postalField.setCustomValidity('');
           unlockedStep = Math.min(unlockedStep, 1);
           updateStepControls();
           updatePostalCode(true);
+        } else if (place.countryCode === 'BR') {
+          const uf = /^BR-([A-Z]{2})$/.exec(place.principalSubdivisionCode || '')?.[1];
+          fillPostalAddress({localidade: place.city || place.locality, uf}, (_, field) => !field.value);
+          postalStatus.textContent = 'A localização não trouxe um CEP completo. Confira cidade e UF, informe a rua e use “Buscar CEP pelo endereço”.';
+          addressFields.address.focus();
         } else {
-          postalStatus.textContent = 'Não encontramos um CEP para essa localização. Digite o CEP manualmente.';
+          postalStatus.textContent = 'A localização não trouxe um CEP brasileiro. Informe o CEP ou busque pelo endereço.';
         }
       } catch (error) {
         if (attempt !== locationAttempt) return;
         postalStatus.textContent = error.code === 1
-          ? 'Localização não autorizada. Digite o CEP manualmente.'
-          : 'Não foi possível localizar seu CEP. Digite o CEP manualmente.';
+          ? 'Localização não autorizada. Você pode buscar o CEP pelo endereço.'
+          : 'Não foi possível localizar seu CEP. Você pode buscar pelo endereço.';
       } finally {
         if (attempt === locationAttempt) locationButton.disabled = false;
       }
@@ -390,6 +508,9 @@
     postalField.addEventListener('change', onPostalInput);
     locationButton.addEventListener('click', useLocation);
     locationButton.hidden = false;
+    addressSearchButton.addEventListener('click', searchPostalCode);
+    addressSearchButton.hidden = false;
+    Object.values(addressFields).forEach(field => field.addEventListener('input', cancelAddressSearch));
     document.getElementById('koei-location-note').hidden = false;
     onPostalInput();
     window.addEventListener('koei-cart-changed', () => {
@@ -411,43 +532,47 @@
         advance();
         return;
       }
-      if (!validateStep(0) || !validateStep(1)) return;
-      const shipping = form.querySelector('input[name="frete"]:checked');
-      const body = Object.fromEntries(new FormData(form).entries());
-      body.shipping_id = shipping.value;
-      body.shipping_quote_id = quoteId;
-      body.checkout_attempt = config.checkoutAttempt;
-      body.gift = form.elements.namedItem('gift').checked;
-      body.csrf = config.csrf;
+      if (!pendingPayment && (!validateStep(0) || !validateStep(1) || !validateStep(2))) return;
       const revision = cartRevision;
       submitting = true;
       updateStepControls();
-      button.textContent = 'Abrindo pagamento seguro…';
+      button.textContent = 'Preparando pagamento…';
       try {
-        const cart = await syncCart(cartFromBrowser(), true);
-        if (!cart) throw new Error('Não foi possível atualizar a sacola. Tente novamente.');
-        if (revision !== cartRevision || !cart.items.length) {
-          unlockedStep = 1;
-          throw new Error(cart.items.length ? 'A sacola mudou. Confira a entrega.' : 'Sua sacola está vazia.');
+        if (!pendingPayment) {
+          const body = Object.fromEntries(new FormData(form).entries());
+          const cart = await syncCart(cartFromBrowser(), true);
+          if (!cart) throw new Error('Não foi possível atualizar a sacola. Tente novamente.');
+          if (revision !== cartRevision || !cart.items.length) {
+            unlockedStep = 1;
+            throw new Error(cart.items.length ? 'A sacola mudou. Confira a entrega.' : 'Sua sacola está vazia.');
+          }
+          body.shipping_id = body.frete;
+          body.shipping_quote_id = quoteId;
+          body.checkout_attempt = config.checkoutAttempt;
+          body.gift = form.elements.namedItem('gift').checked;
+          body.csrf = config.csrf;
+          pendingPayment = body;
         }
-        const result = await api('api/checkout', {method: 'POST', body: JSON.stringify(body)});
+        const result = await api('api/checkout', {method: 'POST', body: JSON.stringify(pendingPayment)});
         location.href = result.checkout_url;
       } catch (error) {
         submitting = false;
         if (error.status === 422) {
-          unlockedStep = 1;
-          if (shipping.value !== 'pickup') resetQuotes('Calcule o frete novamente antes de continuar.');
+          const shipping = pendingPayment?.shipping_id;
+          pendingPayment = null;
+          if (/(frete|esgotar|sacola|peças mudou)/i.test(error.message)) {
+            unlockedStep = 1;
+            if (shipping !== 'pickup') resetQuotes('Calcule o frete novamente antes de continuar.');
+          }
         }
         if (unlockedStep < 2) openStep(1);
         updateStepControls();
-        button.textContent = buttonText;
         showError(error.message);
       }
     });
     window.addEventListener('pageshow', event => {
       if (!event.persisted || !submitting) return;
       submitting = false;
-      button.textContent = buttonText;
       openStep(Math.min(activeStep, unlockedStep), false);
     });
   }

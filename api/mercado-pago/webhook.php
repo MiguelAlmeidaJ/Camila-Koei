@@ -8,9 +8,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $payload = requestJson();
+$pix = ($_GET['pix'] ?? '') === '1';
 // O PHP converte o ponto de data.id na query string em sublinhado.
 $dataId = (string) ($_GET['data_id'] ?? '');
-if ($dataId === '' || !MercadoPago::validSignature($dataId)
+if ($dataId === '' || !MercadoPago::validSignature($dataId, $pix)
     || (string) ($payload['data']['id'] ?? '') !== $dataId) {
     jsonResponse(['error' => 'Assinatura inválida.'], 401);
 }
@@ -24,7 +25,7 @@ if (!ctype_digit($dataId)) {
 
 try {
     // A entrega pode ser repetida após falhas. O estado é obtido na API a cada entrega.
-    OrderService::applyPayment(MercadoPago::payment($dataId));
+    OrderService::applyPayment(MercadoPago::payment($dataId, $pix));
     $db = Database::connection();
     $eventId = (string) ($payload['id'] ?? $_SERVER['HTTP_X_REQUEST_ID']);
     $insert = $db->prepare('INSERT IGNORE INTO webhook_events (provider, event_id, payload) VALUES ("mercado_pago", ?, ?)');

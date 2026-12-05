@@ -1,12 +1,12 @@
 ﻿# Camila Koei
 
 Loja PHP com catálogo, estoque, carrinho, pedidos e painel administrativo.
-O checkout usa Melhor Envio para cotação e Mercado Pago Checkout Pro por
-Preferências para pagamento.
+O checkout usa Melhor Envio para cotação e Mercado Pago Checkout Pro para
+receber Pix e cartão na página do Mercado Pago.
 
-## Instalar em camiliakoei.com.br
+## Instalar em camilakoei.com.br
 
-1. Configure o domínio `camiliakoei.com.br` na hospedagem e habilite o HTTPS.
+1. Configure o domínio `camilakoei.com.br` na hospedagem e habilite o HTTPS.
    Use Apache com `mod_rewrite` e suporte ao `.htaccess`, PHP 8.3 com
    `pdo_mysql`, `curl`, `fileinfo` e `iconv`, e MySQL 8.0 ou 8.4.
 2. Coloque os arquivos deste repositório no diretório público do domínio,
@@ -17,7 +17,7 @@ Preferências para pagamento.
    dados existentes, importe `database/schema.sql`.
 4. Copie `.env.example` para `.env` na hospedagem. Preencha `DB_HOST`,
    `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` com os dados
-   do servidor. Use `APP_ENV=production` e `APP_URL=https://camiliakoei.com.br`.
+   do servidor. Use `APP_ENV=production` e `APP_URL=https://camilakoei.com.br`.
 5. Configure `upload_max_filesize=8M` e `post_max_size=10M` no PHP.
    Permita que o PHP grave em `assets/uploads/`. Se a loja já tiver fotos
    enviadas pelo painel, transfira essa pasta junto com o backup do banco.
@@ -73,9 +73,29 @@ para comprar e imprimir etiquetas.
 **Mercado Pago.** Preencha `MERCADO_PAGO_ACCESS_TOKEN` com o Access Token de
 produção da aplicação Checkout Pro por Preferências. Na configuração de
 Webhooks, marque **Pagamentos (legacy)** e use o endereço
-`https://camiliakoei.com.br/api/mercado-pago/webhook`. Copie a assinatura
+`https://camilakoei.com.br/api/mercado-pago/webhook`. Copie a assinatura
 secreta da aplicação para `MERCADO_PAGO_WEBHOOK_SECRET`.
 [Documentação do webhook](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications)
+
+Em um banco existente, aplique `008_customer_checkout.sql` pela aba
+**Configurações → Manutenção** ou pelo phpMyAdmin. Confirme que `APP_URL`
+corresponde ao domínio HTTPS real da loja para o retorno do pagamento.
+
+**Pix.** Cadastre uma chave Pix na conta recebedora do Mercado Pago e use
+as credenciais de produção do Checkout Pro para pagamentos reais. Para
+acompanhar Pix diretos já gerados por outra aplicação, mantenha as
+credenciais específicas e o webhook `?pix=1` enquanto houver pedidos
+pendentes desse fluxo.
+[Pix no Checkout Pro](https://www.mercadopago.com.br/developers/pt/docs/nuvemshop/payment-configuration/checkout-pro)
+
+Se o checkout mostrar um código de atendimento, procure por
+`Checkout <código>` no log de erros PHP. O registro indica o meio e a origem
+da falha, sem gravar CPF, credenciais ou a resposta bruta do provedor.
+
+**Acompanhamento.** O retorno do Checkout Pro leva ao pedido,
+que abre na sessão da compra ou na conta à qual ele está vinculado. Após
+a confirmação, o comprador convidado pode criar uma conta a partir do
+pedido ou entrar na conta de cliente com o mesmo e-mail para vinculá-lo.
 
 Use credenciais de teste em um ambiente HTTPS separado para validar o
 checkout antes de ativar cobranças reais.
@@ -83,7 +103,7 @@ checkout antes de ativar cobranças reais.
 
 ## Google no painel
 
-Cadastre `https://camiliakoei.com.br/admin/google` como redirecionamento no
+Cadastre `https://camilakoei.com.br/admin/google` como redirecionamento no
 cliente OAuth do Google. Preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`
 no servidor. Entre com a senha e vincule a conta em **Meu acesso**.
 [Configuração OAuth do Google](https://developers.google.com/identity/protocols/oauth2/web-server)
@@ -99,6 +119,5 @@ no servidor. Entre com a senha e vincule a conta em **Meu acesso**.
 | `assets/` | Imagens, fontes, CSS e JavaScript |
 | `database/` | Esquema e migrações do MySQL |
 
-O acesso de clientes e os formulários institucionais ainda precisam de
-integração com o backend. Revise também os textos e contatos da loja antes
-de abrir o domínio ao público.
+Os formulários institucionais ainda precisam de integração com o backend.
+Revise também os textos e contatos da loja antes de abrir o domínio ao público.

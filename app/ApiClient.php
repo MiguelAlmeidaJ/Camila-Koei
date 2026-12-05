@@ -28,16 +28,24 @@ final class ApiClient
         ]);
         $raw = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($handle);
+        $error = curl_errno($handle);
         curl_close($handle);
 
-        if ($raw === false || $error !== '') {
-            throw new RuntimeException('Não foi possível conectar ao serviço externo.');
+        if ($raw === false || $error !== 0) {
+            throw new ExternalApiException('Não foi possível conectar ao serviço externo.', curlCode: $error);
         }
         $decoded = json_decode($raw, true);
         if ($status < 200 || $status >= 300) {
             $message = is_array($decoded) ? ($decoded['message'] ?? $decoded['error'] ?? 'Erro na integração externa.') : 'Erro na integração externa.';
-            throw new RuntimeException((string) $message, $status);
+            $codes = [];
+            $causes = $decoded['cause'] ?? [];
+            foreach (is_array($causes) ? $causes : [] as $cause) {
+                $code = is_array($cause) ? ($cause['code'] ?? null) : null;
+                if ((is_int($code) || is_string($code)) && preg_match('/^[0-9]{1,6}$/D', (string) $code)) {
+                    $codes[] = (int) $code;
+                }
+            }
+            throw new ExternalApiException(is_string($message) ? $message : 'Erro na integração externa.', $status, causeCodes: $codes);
         }
         return is_array($decoded) ? $decoded : [];
     }
