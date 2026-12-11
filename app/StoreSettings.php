@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 final class StoreSettings
 {
+    public const ANNOUNCEMENT_DEFAULT = 'Cada peça é feita à mão, uma de cada vez. Quando acaba, acabou.';
     public const FIELDS = [
+        'textos' => ['announcement' => ['Barra de anúncio', 240]],
         'loja' => [
             'legal_name' => ['Razão social', 160],
             'cnpj' => ['CNPJ', 18],
@@ -72,7 +74,7 @@ final class StoreSettings
             if ($values['state'] !== '' && !preg_match('/\A[A-Z]{2}\z/', $values['state'])) {
                 throw new InvalidArgumentException('Informe a sigla do estado com duas letras.');
             }
-        } elseif ($values['share_image'] !== '' && self::imageUrl($values['share_image']) === '') {
+        } elseif ($group === 'seo' && $values['share_image'] !== '' && self::imageUrl($values['share_image']) === '') {
             throw new InvalidArgumentException('Informe uma URL HTTPS ou um caminho de imagem começando com /assets/.');
         }
         $db = Database::connection();
@@ -92,6 +94,11 @@ final class StoreSettings
             }
             throw $error;
         }
+    }
+
+    public static function announcement(): string
+    {
+        return self::publicValues()['announcement'] ?? self::ANNOUNCEMENT_DEFAULT;
     }
 
     public static function imageUrl(string $value): string

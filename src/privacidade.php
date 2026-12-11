@@ -103,11 +103,12 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 </style>
 <style>.k-legal h2{font-size:22px;font-weight:700;margin:40px 0 10px;color:#2A1F17}.k-legal p,.k-legal li{font-size:17px;line-height:1.75;max-width:720px}.k-legal ul{padding-left:22px}.k-toc a{display:block;padding:6px 0;color:#2A1F17;text-decoration:none;font-size:15px}.k-toc a:hover{color:#AE4E30}</style>
 <script>window.KOEI=<?= $koeiConfig ?>;</script><script src="assets/js/ecommerce.js" defer></script>
+<link rel="stylesheet" href="/assets/css/store-responsive.css?v=1">
 </head>
 <body>
 <div class="t-creme" style="font-family: 'DM Sans', system-ui, sans-serif; color: #2A1F17; width: 100%; overflow: hidden">
 
-<div style="position: relative; z-index: 3; background: #1F7F86; color: #FFFFFF; text-align: center; padding: 10px 20px; font-size: 14px; letter-spacing: 0.02em">Cada peça é feita à mão, uma de cada vez. Quando acaba, acabou.</div>
+<?php require ROOT_PATH . '/app/views/announcement.php'; ?>
 
 <header class="t-creme" style="position: relative; z-index: 3; border-bottom: 1px solid rgba(42,31,23,.12)">
 <nav class="k-nav" aria-label="Principal" style="max-width: 1280px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">

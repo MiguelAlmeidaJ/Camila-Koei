@@ -103,11 +103,12 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 @media (max-width: 900px){.k-hero-in{min-height:0 !important;padding-bottom:32px !important}.k-hero-foto{position:relative !important;right:auto !important;top:auto !important;display:block;width:calc(100% - 48px) !important;height:auto !important;aspect-ratio:1/1.15;margin:0 auto -40px;transform:rotate(2.5deg) !important}}
 </style>
 <script>window.KOEI=<?= $koeiConfig ?>;</script><script src="assets/js/ecommerce.js" defer></script>
+<link rel="stylesheet" href="/assets/css/store-responsive.css?v=1">
 </head>
 <body>
 <div class="t-creme" style="font-family: 'DM Sans', system-ui, sans-serif; color: #2A1F17; width: 100%; overflow: hidden">
 
-<div style="position: relative; z-index: 3; background: #1F7F86; color: #FFFFFF; text-align: center; padding: 10px 20px; font-size: 14px; letter-spacing: 0.02em">Cada peça é feita à mão, uma de cada vez. Quando acaba, acabou.</div>
+<?php require ROOT_PATH . '/app/views/announcement.php'; ?>
 
 <header class="t-creme" style="position: relative; z-index: 3; border-bottom: 1px solid rgba(42,31,23,.12)">
 <nav class="k-nav" aria-label="Principal" style="max-width: 1280px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
