@@ -19,6 +19,7 @@ final class AdminLayout
             'dona-ge' => ['dona-ge', 'Coleção Dona Gê'],
             'orders' => ['pedidos', 'Pedidos'],
             'customers' => ['clientes', 'Clientes'],
+            'texts' => ['textos-editaveis', 'Textos Editáveis'],
         ];
         if (AdminAuth::isDev()) {
             $nav['users'] = ['usuarios', 'Usuários'];
@@ -112,6 +113,7 @@ final class AdminLayout
             'orders' => 'M6 3.5h12a1 1 0 0 1 1 1V21l-3.5-2-3.5 2-3.5-2L5 21V4.5a1 1 0 0 1 1-1Z M9 8h6 M9 12h6',
             'customers' => 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M13 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z M21 21v-2a4 4 0 0 0-3-3.9 M16.5 4.2a3.5 3.5 0 0 1 0 6.7',
             'users' => 'M4 4h16v16H4z M8 16a4 4 0 0 1 8 0 M14 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+            'texts' => 'M4 4h16v16H4z M7 8h10 M7 12h10 M7 16h6',
             'settings' => 'M4 7h6m4 0h6M4 17h10m4 0h2 M10 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z M14 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
             'access' => 'M12 22s7-3.5 7-9V5l-7-3-7 3v8c0 5.5 7 9 7 9Z M9.5 12l1.7 1.7 3.4-3.4',
             'profile' => 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
