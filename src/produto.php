@@ -137,8 +137,9 @@ details summary::-webkit-details-marker{display:none}
 <div style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 0; font-size: 14px"><a href="index">Início</a> / <a href="loja">Loja</a><?php if ($product): ?> / <?= h($product['nome']) ?><?php endif; ?></div>
 <?php if ($product): ?>
 <section style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 72px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
-    <div class="t-areia k-foto" style="flex: 1 1 460px; min-width: 0; border-radius: 28px; overflow: hidden">
+    <div class="t-areia k-foto k-stock-photo<?= $product['stock'] < 1 ? ' k-sold-out' : '' ?>" style="flex: 1 1 460px; min-width: 0; border-radius: 28px; overflow: hidden">
         <img src="<?= h($product['img']) ?>" alt="<?= h($product['nome']) ?>" style="width: 100%; aspect-ratio: 1 / 1.1; object-fit: cover; display: block">
+        <?php if ($product['stock'] < 1): ?><span class="k-sold-ribbon" aria-hidden="true">Esgotado</span><?php endif; ?>
     </div>
     <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding-top: 12px">
         <a href="<?= $exclusive ? 'dona-ge' : 'loja#' . h($product['cat_key']) ?>" style="font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #1F7F86"><?= $exclusive ? 'Coleção Dona Gê' : h($product['cat']) ?></a>
