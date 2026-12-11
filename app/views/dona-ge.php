@@ -10,7 +10,7 @@
             <ul class="dona-ge-grid">
                 <?php foreach ($collectionProducts as $product): ?>
                     <li><a href="produto?slug=<?= rawurlencode($product['id']) ?>" class="dona-ge-piece">
-                        <img src="<?= h($product['img']) ?>" alt="" loading="lazy">
+                        <div class="dona-ge-stock-photo k-stock-photo<?= $product['stock'] < 1 ? ' k-sold-out' : '' ?>"><img src="<?= h($product['img']) ?>" alt="" loading="lazy"><?php if ($product['stock'] < 1): ?><span class="k-sold-ribbon" aria-hidden="true">Esgotado</span><?php endif; ?></div>
                         <strong><?= h($product['nome']) ?></strong>
                         <span><?= Catalog::formatPrice($product['price']) ?></span>
                         <?php if ($product['stock'] < 1): ?><span class="dona-ge-sold-out">Esgotado</span><?php endif; ?>

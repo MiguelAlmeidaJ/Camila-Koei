@@ -176,7 +176,7 @@ details summary::-webkit-details-marker{display:none}
     <?php foreach ($shopProducts as $product): ?>
         <article class="k-prod" data-cat="<?= h($product['cat_key']) ?>" data-name="<?= h($product['nome']) ?>" style="position: relative">
             <a href="produto?slug=<?= rawurlencode($product['id']) ?>" style="display: grid; justify-items: center; gap: 8px; width: 100%; color: inherit; text-decoration: none">
-                <div class="k-foto k-oval"><img src="<?= h($product['img']) ?>" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover"></div>
+                <div class="k-foto k-oval k-stock-photo<?= $product['stock'] < 1 ? ' k-sold-out' : '' ?>"><img src="<?= h($product['img']) ?>" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover"><?php if ($product['stock'] < 1): ?><span class="k-sold-ribbon" aria-hidden="true">Esgotado</span><?php endif; ?></div>
                 <strong style="font-size: 17px"><?= h($product['nome']) ?></strong>
                 <?php if ($product['nota'] !== ''): ?><span class="k-hand" style="font-size: 19px; color: #9A5A44"><?= h($product['nota']) ?></span><?php endif; ?>
                 <span style="font-size: 15px; color: #5E4E42"><?= Catalog::formatPrice($product['price']) ?></span>
