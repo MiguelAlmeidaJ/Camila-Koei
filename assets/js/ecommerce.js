@@ -583,3 +583,94 @@
     await syncCart(cartFromBrowser(), true);
   });
 })();
+
+/* Shared storefront navigation and looping featured products. */
+(function () {
+  'use strict';
+  document.querySelectorAll('.k-nav').forEach((nav, index) => {
+    const links = Array.from(nav.children).find(el => el.tagName === 'DIV' && !el.classList.contains('k-icons'));
+    if (!links) return;
+    links.id = links.id || 'k-mobile-links-' + index;
+    links.classList.add('k-mobile-links');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'k-mobile-toggle';
+    toggle.setAttribute('aria-controls', links.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Abrir menu');
+    toggle.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    nav.append(toggle);
+    nav.classList.add('k-menu-ready');
+    const setOpen = open => {
+      nav.classList.toggle('k-menu-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    };
+    toggle.addEventListener('click', () => setOpen(!nav.classList.contains('k-menu-open')));
+    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('k-menu-open')) { setOpen(false); toggle.focus(); } });
+    document.addEventListener('click', e => { if (!nav.contains(e.target)) setOpen(false); });
+    links.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+    matchMedia('(max-width:1100px)').addEventListener('change', () => setOpen(false));
+  });
+  const viewport = document.querySelector('.k-featured-viewport');
+  const track = viewport?.querySelector('.k-featured-track');
+  const controls = document.querySelector('.k-featured-controls');
+  if (!track || !controls) return;
+  const cards = Array.from(track.children);
+  if (cards.length < 2) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pauseButton = controls.querySelector('[data-feature-toggle]');
+  let paused = motion.matches, hovering = false, focused = false, touching = false, timer;
+  const visible = () => Math.max(1, Math.round(viewport.clientWidth / (cards[0].offsetWidth + 24)));
+  const step = () => cards[0].offsetWidth + 24;
+  const span = () => step() * cards.length;
+  function jump(left) { viewport.scrollTo({left, behavior:'instant'}); }
+  function reset() {
+    track.querySelectorAll('[data-feature-copy]').forEach(el => el.remove());
+    const loop = cards.length > visible();
+    if (loop) {
+      [0,1].forEach(side => cards.forEach(card => {
+        const copy = card.cloneNode(true);
+        copy.dataset.featureCopy = '';
+        copy.setAttribute('aria-hidden','true');
+        copy.querySelectorAll('a,button,input,[tabindex]').forEach(el => el.tabIndex = -1);
+        if (side === 0) track.insertBefore(copy, cards[0]); else track.append(copy);
+      }));
+      jump(span());
+    } else jump(0);
+    controls.hidden = !loop;
+  }
+  function move(dir) {
+    if (controls.hidden) return;
+    const unit = step(), length = span();
+    let left = viewport.scrollLeft;
+    if (left < length / 2 || left >= length * 2) { left = length + ((left % length + length) % length); jump(left); }
+    viewport.scrollTo({left:Math.round(left/unit)*unit + dir*unit,behavior:motion.matches?'instant':'smooth'});
+  }
+  viewport.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (controls.hidden || touching || focused) return;
+      const length = span(), left = viewport.scrollLeft;
+      if (left < length || left >= length*2) jump(length + ((left % length + length) % length));
+    },150);
+  }, {passive:true});
+  controls.querySelector('[data-feature-prev]').addEventListener('click', () => move(-1));
+  controls.querySelector('[data-feature-next]').addEventListener('click', () => move(1));
+  function updatePause() {
+    pauseButton.textContent = paused ? '▶' : 'Ⅱ';
+    pauseButton.setAttribute('aria-label', paused ? 'Retomar rolagem automática' : 'Pausar rolagem automática');
+  }
+  pauseButton.addEventListener('click', () => { paused = !paused; updatePause(); });
+  viewport.addEventListener('mouseenter', () => { hovering = true; });
+  viewport.addEventListener('mouseleave', () => { hovering = false; });
+  viewport.addEventListener('focusin', () => { focused = true; });
+  viewport.addEventListener('focusout', e => { if (!viewport.contains(e.relatedTarget)) focused = false; });
+  viewport.addEventListener('touchstart', () => { touching = true; }, {passive:true});
+  ['touchend','touchcancel'].forEach(type => viewport.addEventListener(type, () => { touching = false; }, {passive:true}));
+  motion.addEventListener('change', e => { paused = e.matches; updatePause(); });
+  let oldWidth = 0;
+  new ResizeObserver(() => { if (viewport.clientWidth !== oldWidth) { oldWidth = viewport.clientWidth; reset(); } }).observe(viewport);
+  updatePause();
+  setInterval(() => { if (!paused && !hovering && !focused && !touching && !document.hidden) move(1); }, 4200);
+})();
