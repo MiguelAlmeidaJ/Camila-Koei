@@ -1,6 +1,9 @@
 name: Deploy Camila Koei
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -27,8 +30,8 @@ jobs:
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           protocol: ftp
           port: 21
-          dry-run: true
-          log-level: verbose
+          dry-run: false
+          log-level: standard
           dangerous-clean-slate: false
           exclude: |
             **/.git*
