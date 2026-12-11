@@ -9,7 +9,7 @@ $featuredByCategory = [];
 foreach ($available as $product) {
     $featuredByCategory[$product['cat_key']] ??= $product;
 }
-$featured = array_slice(array_column(array_merge(array_values($featuredByCategory), $available), null, 'id'), 0, 4);
+$featured = array_slice(array_column(array_merge(array_values($featuredByCategory), $available), null, 'id'), 0, 12);
 $catalogJson = json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 $koeiConfig = json_encode(['csrf' => csrfToken(), 'catalog' => $catalog], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 ?><!doctype html>
@@ -191,13 +191,14 @@ a{color:#AE4E30}a:hover{color:#7E3420}
 </div>
 
 <!-- peças da vez -->
-<section style="max-width: 1280px; margin: 0 auto; padding: 104px 32px 96px">
+<section class="k-featured" aria-label="Peças da vez" style="max-width: 1280px; margin: 0 auto; padding: 104px 32px 96px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 48px">
 <h2 class="k-hand" style="margin: 0; font-size: 60px; line-height: 1; color: #2A1F17">Peças da vez</h2>
 <a href="loja" style="font-size: 16px; font-weight: 500">Ver a loja inteira</a>
 </div>
 <?php if ($featured): ?>
-<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 36px">
+<div class="k-featured-viewport" tabindex="0" aria-label="Produtos em destaque, deslize para navegar">
+<div class="k-featured-track">
     <?php foreach ($featured as $product): ?>
     <div class="k-card" style="position: relative; text-align: center">
         <a href="loja#<?= h($product['cat_key']) ?>" class="k-hand k-foto k-selo" style="position: absolute; z-index: 2; top: 6px; left: 0; max-width: 100%; background: #FBF7F1; color: #2A1F17; text-decoration: none; border-radius: 999px; padding: 3px 14px; font-size: 22px; transform: rotate(-6deg)"><?= h($product['cat']) ?></a>
@@ -213,7 +214,8 @@ a{color:#AE4E30}a:hover{color:#7E3420}
         </a>
     </div>
     <?php endforeach; ?>
-</div>
+</div></div>
+<div class="k-featured-controls" hidden><button type="button" data-feature-prev aria-label="Peça anterior">‹</button><button type="button" data-feature-toggle aria-label="Pausar rolagem automática">Ⅱ</button><button type="button" data-feature-next aria-label="Próxima peça">›</button></div>
 <?php else: ?>
 <p class="k-hand" style="font-size: 30px; color: #AE4E30">Ainda não temos peças disponíveis.</p>
 <?php endif; ?>
