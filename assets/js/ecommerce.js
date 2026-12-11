@@ -601,16 +601,45 @@
     toggle.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     nav.append(toggle);
     nav.classList.add('k-menu-ready');
-    const setOpen = open => {
-      nav.classList.toggle('k-menu-open', open);
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
-    };
-    toggle.addEventListener('click', () => setOpen(!nav.classList.contains('k-menu-open')));
-    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('k-menu-open')) { setOpen(false); toggle.focus(); } });
-    document.addEventListener('click', e => { if (!nav.contains(e.target)) setOpen(false); });
-    links.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
-    matchMedia('(max-width:1100px)').addEventListener('change', () => setOpen(false));
+    const media = matchMedia('(max-width:1100px)');
+    const drawer = document.createElement('dialog');
+    drawer.className = 'k-menu-drawer';
+    drawer.setAttribute('aria-labelledby', 'k-menu-title-' + index);
+    drawer.innerHTML = '<div class="k-menu-heading"><h2 id="k-menu-title-' + index + '" class="k-hand">Menu</h2><button type="button" class="k-menu-close" aria-label="Fechar menu">×</button></div>';
+    const mobileLinks = links.cloneNode(true);
+    mobileLinks.removeAttribute('id');
+    mobileLinks.className = 'k-menu-drawer-links';
+    mobileLinks.removeAttribute('style');
+    mobileLinks.querySelectorAll('.k-drop-panel').forEach(panel => panel.remove());
+    mobileLinks.querySelectorAll('[aria-haspopup]').forEach(el => { el.removeAttribute('aria-haspopup'); el.querySelector('svg')?.remove(); });
+    drawer.append(mobileLinks);
+    document.body.append(drawer);
+    drawer.id = 'k-menu-drawer-' + index;
+    toggle.setAttribute('aria-controls', drawer.id);
+    toggle.setAttribute('aria-haspopup', 'dialog');
+    let previousOverflow = '';
+    const close = () => { if (drawer.open) drawer.close(); };
+    toggle.addEventListener('click', () => {
+      if (!media.matches || drawer.open) return;
+      previousOverflow = document.body.style.overflow;
+      drawer.showModal();
+      document.body.style.overflow = 'hidden';
+      toggle.setAttribute('aria-expanded', 'true');
+      drawer.querySelector('.k-menu-close').focus();
+    });
+    drawer.querySelector('.k-menu-close').addEventListener('click', close);
+    drawer.addEventListener('click', e => {
+      if (e.target === drawer) {
+        const r = drawer.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      } else if (e.target.closest('a')) close();
+    });
+    drawer.addEventListener('close', () => {
+      document.body.style.overflow = previousOverflow;
+      toggle.setAttribute('aria-expanded', 'false');
+      if (media.matches) toggle.focus();
+    });
+    media.addEventListener('change', close);
   });
   const viewport = document.querySelector('.k-featured-viewport');
   const track = viewport?.querySelector('.k-featured-track');
